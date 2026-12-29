@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="拾光灵感箱" />
+  <title>拾光 · 小说灵感箱</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      margin: 0;
+      padding: 0;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    textarea { resize: vertical; }
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .spin {
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .line-clamp-4 {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .safe-pb {
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    .mobile-nav {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .conflict-card-high {
+      border-color: var(--error);
+      background: color-mix(in srgb, var(--error) 8%, var(--card));
+    }
+    .conflict-card-med {
+      border-color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 9%, var(--card));
+    }
+    .ok-card {
+      border-color: var(--success);
+      background: color-mix(in srgb, var(--success) 7%, var(--card));
+    }
+    .info-tint {
+      background: color-mix(in srgb, var(--primary) 8%, var(--card));
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen">
+  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 safe-pb lg:pb-8">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-semibold tracking-tight leading-tight truncate">拾光 · 小说灵感箱</h1>
+          <p class="text-xs text-[var(--muted-foreground)] hidden sm:block">AI 归类查冲突 · 长对话提炼 · 灵感延伸 · 手机随手记</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="header-ai-badge" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer transition-colors">
+          <span id="ai-status-dot" class="cat-dot" style="background: var(--muted-foreground)"></span>
+          <span id="ai-status-label">本地模式</span>
+        </button>
+        <button id="header-sync-btn" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer transition-colors">
+          <span id="sync-status-label">未开启同步</span>
+        </button>
+        <button id="btn-export-md-top" type="button" class="hidden md:inline-flex px-2.5 py-1 text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer">
+          导出 MD
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Desktop Sidebar -->
+      <aside class="hidden lg:block lg:col-span-3 space-y-4 sticky top-4">
+        <!-- Primary Navigation -->
+        <nav class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 space-y-1" aria-label="主导航">
+          <button type="button" data-tab="library" class="desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span>灵感库与速记</span>
+          </button>
+          <button type="button" data-tab="digest" class="desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>提炼 AI 对话</span>
+          </button>
+          <button type="button" data-tab="advisor" class="desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+            <span>AI 灵感延伸</span>
+          </button>
+          <button type="button" data-tab="settings" class="desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>API / 同步 / 规则</span>
+          </button>
+        </nav>
+
+        <!-- Library Filters (shown on sidebar) -->
+        <div id="sidebar-library-filters" class="space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1">
+            <div class="px-2 pb-1 text-xs font-medium text-[var(--muted-foreground)]">视图筛选</div>
+            <div id="sidebar-special" class="space-y-0.5"></div>
+            <div class="my-2 border-t border-[var(--border)]"></div>
+            <div class="px-2 pb-1 text-xs font-medium text-[var(--muted-foreground)]">灵感分类</div>
+            <div id="sidebar-cats" class="space-y-0.5"></div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[var(--muted-foreground)]">设定库概览</span>
+              <span id="stat-total" class="text-xs font-mono tabular-nums">0 条</span>
+            </div>
+            <div id="dist-bar" class="h-2 w-full rounded-full overflow-hidden flex bg-[var(--secondary)]"></div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="rounded-lg bg-[var(--content)] py-1.5 px-1">
+                <div id="stat-week" class="text-sm font-semibold tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">近7天</div>
+              </div>
+              <div class="rounded-lg bg-[var(--content)] py-1.5 px-1">
+                <div id="stat-conflict" class="text-sm font-semibold tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">待解冲突</div>
+              </div>
+              <div class="rounded-lg bg-[var(--content)] py-1.5 px-1">
+                <div id="stat-used" class="text-sm font-semibold tabular-nums">0</div>
+                <div class="text-xs text-[var(--muted-foreground)]">已入纲/用</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between px-2">
+              <span class="text-xs font-medium text-[var(--muted-foreground)]">所属作品 / 坑位</span>
+              <button id="btn-add-project" type="button" class="text-xs text-[var(--link)] hover:underline cursor-pointer">+ 新建</button>
+            </div>
+            <div id="sidebar-projects" class="space-y-0.5"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="lg:col-span-9 min-w-0 space-y-4">
+        <!-- ==================== TAB 1: LIBRARY & QUICK CAPTURE ==================== -->
+        <div id="panel-library" class="space-y-4">
+          <!-- Quick Capture Card -->
+          <section id="quick-capture-card" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <label for="quick-input" class="text-xs font-medium text-[var(--muted-foreground)] flex items-center gap-1.5">
+                <span>闪念速记</span>
+                <span class="hidden sm:inline opacity-75">· Ctrl/⌘ + Enter 保存</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <select id="quick-project" aria-label="所属作品" class="text-xs rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[var(--primary)] max-w-[140px]">
+                  <option value="">未归档作品</option>
+                </select>
+                <button id="quick-star" type="button" aria-pressed="false" class="px-2 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">
+                  ☆ 收藏
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="quick-input"
+              rows="3"
+              placeholder="随时输入一句灵光一现的设定、剧情反转、台词或画面……（可用手机键盘语音直接说；也可点击下方「AI 归类 & 查冲突」自动检索现有背景）"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] px-3 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 focus:border-[var(--primary)]"
+            ></textarea>
+
+            <!-- Live Classification Preview Bar -->
+            <div class="mt-2.5 pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0 text-xs">
+                <span class="text-[var(--muted-foreground)] shrink-0">预判：</span>
+                <span id="preview-cat-chip" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--content)] font-medium">
+                  <span class="cat-dot" style="background: var(--muted-foreground)"></span>
+                  <span>等待输入</span>
+                </span>
+                <span id="preview-alt-cats" class="inline-flex flex-wrap items-center gap-1"></span>
+                <span id="preview-tags" class="inline-flex flex-wrap items-center gap-1"></span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 ml-auto">
+                <button id="btn-ai-analyze-quick" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer whitespace-nowrap">
+                  <span id="quick-ai-spinner" class="hidden w-3 h-3 rounded-full border-2 border-[var(--foreground)] border-t-transparent spin"></span>
+                  <span>AI 归类 & 查冲突</span>
+                </button>
+                <button id="btn-save-idea" type="button" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer whitespace-nowrap">
+                  保存
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline AI Analysis Result Box -->
+            <div id="quick-ai-result" class="hidden mt-3 space-y-2.5 fade-in"></div>
+          </section>
+
+          <!-- Mobile Category Pills -->
+          <div id="mobile-cats" class="lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+          <!-- Search & Filter Toolbar -->
+          <section class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-1 min-w-[200px] items-center gap-2">
+              <div class="relative flex-1 min-w-0">
+                <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  id="search-input"
+                  type="search"
+                  placeholder="检索正文、标签、备注或作品……"
+                  class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                />
+              </div>
+
+              <select id="filter-project-mobile" aria-label="作品筛选" class="lg:hidden text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-1.5 max-w-[110px]">
+                <option value="all">全部作品</option>
+              </select>
+
+              <select id="filter-status" aria-label="状态筛选" class="hidden sm:block text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-1.5">
+                <option value="all">全部状态</option>
+                <option value="spark">闪念</option>
+                <option value="draft">待细化</option>
+                <option value="outlined">已入大纲</option>
+                <option value="used">已使用</option>
+              </select>
+
+              <select id="filter-mood" aria-label="基调筛选" class="hidden md:block text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-1.5">
+                <option value="all">全部基调</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select id="sort-select" aria-label="排序" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-1.5">
+                <option value="newest">最新记录</option>
+                <option value="oldest">最早记录</option>
+                <option value="starred">星标优先</option>
+              </select>
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+                <button id="view-grid" type="button" class="px-2.5 py-1 text-xs rounded-md cursor-pointer">卡片</button>
+                <button id="view-board" type="button" class="px-2.5 py-1 text-xs rounded-md cursor-pointer">看板</button>
+              </div>
+            </div>
+          </section>
+
+          <div id="active-filter-bar" class="hidden flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]"></div>
+          <section id="ideas-container" class="min-w-0"></section>
+        </div>
+
+        <!-- ==================== TAB 2: CHAT LOG DIGEST & CONFLICT CHECK ==================== -->
+        <div id="panel-digest" class="hidden space-y-4">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">AI 聊天记录提炼 & 设定冲突检测</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">把你和其他 AI 的头脑风暴对话整段粘进来，自动归纳总结为结构化灵感，并对照现有世界观与背景及时预警冲突。</p>
+              </div>
+              <select id="digest-project" aria-label="对照作品" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+                <option value="">对照全部作品设定</option>
+              </select>
+            </div>
+
+            <textarea
+              id="digest-input"
+              rows="8"
+              placeholder="直接粘贴你和其他 AI 的聊天记录（带不带「我: / AI:」前缀都可以）。例如：
+我：我在想当铺掌柜其实可以白天是个普通医生，晚上才开当铺？
+AI：这个反差很有意思！而且可以设定他的医术需要靠典当来的「遗憾」才能治病，甚至他自己其实早就失去了后悔的能力……"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] px-3 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"
+            ></textarea>
+
+            <input
+              id="digest-focus"
+              type="text"
+              placeholder="可选：告诉 AI 这次重点关注什么（如：重点检查主角身世和能力代价是否和现有设定打架）"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+            />
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="digest-mode-hint" class="text-xs text-[var(--muted-foreground)]"></span>
+              <div class="flex items-center gap-2">
+                <button id="btn-digest-copy-prompt" type="button" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">
+                  复制整理 Prompt
+                </button>
+                <button id="btn-digest-run" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+                  <span id="digest-spinner" class="hidden w-3 h-3 rounded-full border-2 border-current border-t-transparent spin"></span>
+                  <span>开始提炼并查冲突</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section id="digest-results" class="hidden space-y-3 fade-in"></section>
+        </div>
+
+        <!-- ==================== TAB 3: AI ADVISOR / EXTENSIONS ==================== -->
+        <div id="panel-advisor" class="hidden space-y-4">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">AI 灵感延伸顾问</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">基于你现有的世界观、人物、伏笔和灵感碎片，给出方向建议、补漏方案与延伸选项，并标注潜在设定冲突。</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="advisor-project" aria-label="范围作品" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+                  <option value="">全部作品</option>
+                </select>
+                <select id="advisor-scope" aria-label="资料范围" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+                  <option value="smart">智能检索最相关设定</option>
+                  <option value="core">优先世界观/人物/伏笔</option>
+                  <option value="all">尽量带入更多条目</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Quick Intent Chips -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-advisor-chip="帮我找出当前世界观和背景设定里可能存在的漏洞、模糊地带或自相矛盾处，并给出补全方向。" class="advisor-chip px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">填补设定漏洞</button>
+              <button type="button" data-advisor-chip="基于现有的人物和伏笔，给我 4 个意料之外又在情理之中的剧情反转方向。" class="advisor-chip px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">设计剧情反转</button>
+              <button type="button" data-advisor-chip="帮我把散落的灵感碎片串联起来，看看哪些人物、场景或主题可以形成暗线呼应。" class="advisor-chip px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">串联散落暗线</button>
+              <button type="button" data-advisor-chip="给现有主角或核心角色提出更具张力的反差、弱点或两难动机延伸。" class="advisor-chip px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">深化人物反差</button>
+              <button type="button" data-advisor-chip="设计 3 个抓人的第一卷开篇钩子或章节结尾悬念。" class="advisor-chip px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">开篇/章末钩子</button>
+            </div>
+
+            <textarea
+              id="advisor-input"
+              rows="3"
+              placeholder="说说你现在卡在哪里，或想往哪个方向发散？（也可以直接点上面的快捷按钮）"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder-[var(--placeholder)] px-3 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"
+            ></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="advisor-context-info" class="text-xs text-[var(--muted-foreground)]"></span>
+              <div class="flex items-center gap-2">
+                <button id="btn-advisor-copy-prompt" type="button" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">
+                  复制上下文 Prompt
+                </button>
+                <button id="btn-advisor-run" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+                  <span id="advisor-spinner" class="hidden w-3 h-3 rounded-full border-2 border-current border-t-transparent spin"></span>
+                  <span>生成灵感建议</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section id="advisor-output" class="space-y-3"></section>
+          <section id="advisor-history" class="space-y-2"></section>
+        </div>
+
+        <!-- ==================== TAB 4: SETTINGS, LLM API, SYNC, RULES ==================== -->
+        <div id="panel-settings" class="hidden space-y-4">
+          <!-- LLM API Config -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-semibold">大模型 API 接入（BYOK）</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">支持所有 OpenAI 兼容接口。API Key 仅保存在当前设备浏览器的本地存储中，直连服务商，不经过任何第三方中转。</p>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="deepseek" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">DeepSeek</button>
+              <button type="button" data-preset="moonshot" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">Kimi / Moonshot</button>
+              <button type="button" data-preset="siliconflow" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">硅基流动</button>
+              <button type="button" data-preset="openai" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">OpenAI</button>
+              <button type="button" data-preset="gemini" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">Gemini (OpenAI兼容)</button>
+              <button type="button" data-preset="openrouter" class="preset-btn px-2.5 py-1 text-xs rounded-full border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">OpenRouter</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label for="cfg-base-url" class="block mb-1 text-[var(--muted-foreground)]">API Base URL（含 /v1）</label>
+                <input id="cfg-base-url" type="url" placeholder="https://api.deepseek.com/v1" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+              </div>
+              <div>
+                <label for="cfg-model" class="block mb-1 text-[var(--muted-foreground)]">模型名称</label>
+                <input id="cfg-model" type="text" placeholder="deepseek-chat" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+              </div>
+            </div>
+
+            <div class="text-xs">
+              <label for="cfg-api-key" class="block mb-1 text-[var(--muted-foreground)]">API Key</label>
+              <div class="flex gap-2">
+                <input id="cfg-api-key" type="password" autocomplete="off" placeholder="sk-..." class="flex-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+                <button id="btn-toggle-key" type="button" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">显示</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="cfg-auto-check" type="checkbox" class="accent-[var(--primary)]" />
+                <span>保存新灵感时自动调用 AI 归类并检查冲突</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <button id="btn-test-api" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">测试连接</button>
+                <button id="btn-save-api" type="button" class="px-4 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">保存设置</button>
+              </div>
+            </div>
+
+            <div id="api-test-msg" class="hidden text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2"></div>
+
+            <p class="text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2.5">
+              提示：若在聊天内置预览窗口中测试 API 时遇到网络/跨域拦截，请把本文件下载并在浏览器直接打开，或免费托管到 GitHub Pages / Cloudflare Pages 后使用，同时也能在手机上「添加到主屏幕」随时使用。
+            </p>
+          </section>
+
+          <!-- Cross-Device Sync (GitHub Gist) -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div>
+              <h2 class="text-base font-semibold">跨设备私人云同步（手机 ↔ 电脑）</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">可选使用你自己的 GitHub 私密 Gist 作为免费云存储（只需创建一个带 <code>gist</code> 权限的 Token），无需自建服务器。同步时按条目更新时间自动合并，不覆盖任意一端新记录。</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label for="sync-token" class="block mb-1 text-[var(--muted-foreground)]">GitHub Token（仅需 gist 权限）</label>
+                <input id="sync-token" type="password" autocomplete="off" placeholder="ghp_... 或 github_pat_..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2" />
+              </div>
+              <div>
+                <label for="sync-gist-id" class="block mb-1 text-[var(--muted-foreground)]">Gist ID（首次留空将自动创建私密 Gist）</label>
+                <input id="sync-gist-id" type="text" placeholder="留空自动创建，或填入已有 ID" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="sync-last-time" class="text-[var(--muted-foreground)]">尚未同步</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-sync-save" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">保存配置</button>
+                <button id="btn-sync-pull" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">拉取合并</button>
+                <button id="btn-sync-push" type="button" class="px-4 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">推送到云端</button>
+              </div>
+            </div>
+            <div id="sync-msg" class="hidden text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2"></div>
+          </section>
+
+          <!-- Data Backup & Local Rules -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+            <h2 class="text-base font-semibold">数据备份与离线分类规则</h2>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button id="btn-export-md" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">导出 Markdown</button>
+              <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">导出 JSON 备份</button>
+              <button id="btn-import-json" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">恢复 JSON 备份</button>
+              <button id="btn-rules" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">编辑离线关键词词库</button>
+              <button id="btn-reset-demo" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--accent)] cursor-pointer">加载示例数据</button>
+              <button id="btn-clear-all" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--error)] hover:bg-[var(--accent)] cursor-pointer">清空全部</button>
+            </div>
+            <input id="file-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-nav lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--card)] border-t border-[var(--border)]" aria-label="移动端导航">
+    <div class="grid grid-cols-5 h-14">
+      <button type="button" data-tab="library" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span>灵感</span>
+      </button>
+      <button type="button" id="mob-quick-btn" class="flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--primary)] font-medium cursor-pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+        <span>速记</span>
+      </button>
+      <button type="button" data-tab="digest" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span>提炼</span>
+      </button>
+      <button type="button" data-tab="advisor" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+        <span>延伸</span>
+      </button>
+      <button type="button" data-tab="settings" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Edit / Detail Modal -->
+  <div id="modal-edit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <h2 class="text-base font-semibold">编辑灵感</h2>
+        <button data-close="modal-edit" type="button" class="text-xs px-2 py-1 rounded-md hover:bg-[var(--accent)] cursor-pointer">关闭</button>
+      </div>
+
+      <div id="edit-conflict-banner" class="hidden rounded-xl border p-3 text-xs space-y-1"></div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="edit-content" class="block mb-1 text-[var(--muted-foreground)]">灵感正文</label>
+          <textarea id="edit-content" rows="4" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-category" class="block mb-1 text-[var(--muted-foreground)]">分类</label>
+            <select id="edit-category" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-2"></select>
+          </div>
+          <div>
+            <label for="edit-status" class="block mb-1 text-[var(--muted-foreground)]">打磨进度</label>
+            <select id="edit-status" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-2">
+              <option value="spark">闪念（刚记下）</option>
+              <option value="draft">待细化（值得扩展）</option>
+              <option value="outlined">已入大纲</option>
+              <option value="used">已写入正文</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-project" class="block mb-1 text-[var(--muted-foreground)]">所属作品 / 坑位</label>
+            <select id="edit-project" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-2"></select>
+          </div>
+          <div>
+            <label for="edit-tags" class="block mb-1 text-[var(--muted-foreground)]">标签（空格或逗号分隔）</label>
+            <input id="edit-tags" type="text" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-note" class="block mb-1 text-[var(--muted-foreground)]">扩展备注 / 插入位置</label>
+          <textarea id="edit-note" rows="2" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-3 py-2 text-xs leading-relaxed"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="edit-clear-conflict" type="checkbox" class="accent-[var(--primary)]" />
+          <span class="text-[var(--muted-foreground)]">标记为已处理 / 解除冲突预警</span>
+        </label>
+
+        <div id="teach-box" class="hidden rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2">
+          <div class="text-[var(--muted-foreground)]">修改了分类？可顺手把关键词加入新分类的离线规则：</div>
+          <div class="flex items-center gap-2">
+            <input id="teach-keyword" type="text" placeholder="输入关键词" class="flex-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2.5 py-1.5" />
+            <button id="btn-teach-add" type="button" class="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer">加入规则</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="edit-recheck-result" class="hidden space-y-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
+        <button id="btn-edit-delete" type="button" class="text-xs px-3 py-1.5 rounded-lg text-[var(--error)] hover:bg-[var(--accent)] cursor-pointer">删除</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-edit-check-conflict" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)] cursor-pointer">查设定冲突</button>
+          <button id="btn-edit-save" type="button" class="text-xs font-medium px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">保存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-base font-semibold">自定义离线分类关键词</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">在未调用大模型 API 时生效。用空格或逗号分隔关键词。</p>
+        </div>
+        <button data-close="modal-rules" type="button" class="text-xs px-2 py-1 rounded-md hover:bg-[var(--accent)] cursor-pointer">关闭</button>
+      </div>
+      <div id="rules-list" class="space-y-3"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
+        <div class="flex items-center gap-2">
+          <button id="btn-rules-reset" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)] cursor-pointer">恢复默认</button>
+          <button id="btn-reclassify-all" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)] cursor-pointer">重算未锁定项</button>
+        </div>
+        <button id="btn-rules-save" type="button" class="text-xs font-medium px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">保存规则</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--card)] shadow-lg text-xs flex items-center gap-3 fade-in max-w-[92vw]">
+    <span id="toast-msg" class="truncate"></span>
+    <button id="toast-undo" type="button" class="hidden text-[var(--link)] font-medium hover:underline cursor-pointer shrink-0">撤销</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'novel_spark_inbox_v2';
+      const LEGACY_KEY = 'novel_spark_inbox_v1';
+
+      const API_PRESETS = {
+        deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+        moonshot: { label: 'Kimi', baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+        siliconflow: { label: '硅基流动', baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
+        openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+        gemini: { label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+        openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' }
+      };
+
+      const DEFAULT_CATEGORIES = [
+        {
+          id: 'character', name: '人物设定', color: 'var(--chart-1)', desc: '人设、反差、外貌、动机、关系',
+          keywords: ['人物', '角色', '人设', '主角', '男主', '女主', '配角', '反派', '宿敌', '师尊', '徒弟', '性格', '外貌', '口头禅', '习惯', '弱点', '创伤', '动机', '执念', '反差', '病娇', '腹黑', '傲娇', '社恐', '温柔', '冷漠', '疯批', '身份', '身世', '伪装', '金手指', '职业', '会计', '侦探', '杀手', '医生', '医官', '法医', '掌柜', '幸存者', '表面', '其实是个']
+        },
+        {
+          id: 'plot', name: '剧情桥段', color: 'var(--chart-2)', desc: '情节、大纲、开篇、结局、高潮',
+          keywords: ['剧情', '情节', '桥段', '开篇', '开头', '结尾', '结局', '高潮', '大纲', '卷纲', '章节', '主线', '支线', '任务', '逃亡', '追杀', '重逢', '决战', '试炼', '黑化', '掉马', '救赎', '打脸', '退婚', '相遇', '告别', '失忆', '重生', '穿越', '循环', '婚礼', '葬礼', '破案', '觉醒']
+        },
+        {
+          id: 'world', name: '世界观', color: 'var(--chart-3)', desc: '体系、规则、势力、时代、地理',
+          keywords: ['世界观', '设定', '体系', '境界', '修炼', '修仙', '魔法', '异能', '灵气', '赛博', '科技', '规则', '禁忌', '门派', '宗门', '王朝', '帝国', '联邦', '种族', '货币', '历法', '组织', '地图', '法则', '代价', '典当', '当铺', '契约', '神明', '诅咒', '末世', '废土', '星际', '副本', '公会', '家族']
+        },
+        {
+          id: 'dialogue', name: '台词金句', color: 'var(--chart-4)', desc: '对话、独白、宣言、点睛之句',
+          keywords: ['台词', '金句', '独白', '誓言', '遗言', '口吻', '语气', '冷笑', '呢喃', '低声', '哑声', '轻声', '叹气', '问道', '答道', '笑说', '对白']
+        },
+        {
+          id: 'scene', name: '场景氛围', color: 'var(--chart-5)', desc: '画面、天气、光影、环境、感官',
+          keywords: ['场景', '画面', '氛围', '环境', '描写', '空镜', '构图', '黄昏', '黎明', '午夜', '雨夜', '大雨', '暴雨', '大雪', '风声', '霓虹', '废墟', '酒馆', '便利店', '古寺', '海边', '雪山', '站台', '电梯', '走廊', '光线', '阴影', '倒影', '气味', '铁锈', '潮湿', '寂静', '压抑', '玻璃', '灯火', '月光', '掌印']
+        },
+        {
+          id: 'conflict', name: '冲突伏笔', color: 'var(--chart-6)', desc: '反转、悬念、暗线、两难、钩子',
+          keywords: ['伏笔', '反转', '悬念', '钩子', '秘密', '真相', '欺骗', '背叛', '谎言', '两难', '矛盾', '冲突', '误会', '谜团', '暗线', '回收', '没想到', '原来', '看似', '却发现', '幕后', '替身', '灭门', '失踪', '凶手', '倒计时', '陷阱', '博弈', '牺牲']
+        },
+        {
+          id: 'theme', name: '核心主题', color: 'var(--success)', desc: '立意、隐喻、象征、意象、哲学',
+          keywords: ['主题', '立意', '隐喻', '象征', '意象', '宿命', '自由', '孤独', '记忆', '时间', '遗忘', '人性', '成长', '救赎', '爱与恨', '意义', '哲学', '命题', '核心表达', '清醒', '虚无', '秩序']
+        },
+        {
+          id: 'reference', name: '参考素材', color: 'var(--link)', desc: '典故、冷知识、原型、作品出处',
+          keywords: ['参考', '素材', '典故', '历史', '神话', '传说', '成语', '冷知识', '科普', '新闻', '原型', '出处', '书名', '电影', '纪录片', '音乐', '歌词', '建筑', '民俗', '器物', '植物', '礼仪']
+        }
+      ];
+
+      const INBOX_CAT = { id: 'inbox', name: '待整理', color: 'var(--muted-foreground)', desc: '暂未命中明显特征' };
+
+      const MOOD_RULES = [
+        { tag: '悬疑', words: ['悬疑', '凶手', '谜团', '灭门', '失踪', '掌印', '秘密', '真相', '侦探', '诡异', '调查', '案'] },
+        { tag: '暗黑', words: ['暗黑', '病娇', '疯批', '背叛', '诅咒', '冷笑', '压抑', '绝望', '深渊', '尸体'] },
+        { tag: '燃向', words: ['决战', '觉醒', '誓言', '不屈', '逆袭', '战场', '打脸', '爆发'] },
+        { tag: '虐心', words: ['遗言', '告别', '牺牲', '遗憾', '来不及', '失忆', '刀子', '孤独', '死别', '葬礼'] },
+        { tag: '温情', words: ['温柔', '治愈', '救赎', '烟火', '晚安', '热茶', '重逢', '陪伴'] },
+        { tag: '奇幻', words: ['魔法', '灵气', '宗门', '神明', '修炼', '修仙', '异能', '契约', '典当', '寿命', '诅咒'] },
+        { tag: '科幻', words: ['赛博', '星际', '飞船', 'AI', '机器', '记忆芯片', '虚拟', '霓虹', '量子', '末世'] },
+        { tag: '幽默', words: ['吐槽', '搞笑', '社恐', '社死', '沙雕', '尴尬', '乌龙', '离谱'] },
+        { tag: '古风', words: ['王朝', '师尊', '江湖', '客栈', '锦衣', '宫廷', '折扇', '青衫', '玉佩', '医官'] }
+      ];
+
+      const STATUS_LABELS = { spark: '闪念', draft: '待细化', outlined: '已入大纲', used: '已使用' };
+
+      const DEMO_IDEAS = [
+        {
+          id: 'demo-1',
+          content: '「如果连时间都能典当，你会拿十年的记忆，换一次把话重新说完的机会吗？」',
+          category: 'dialogue', locked: false, tags: ['典当', '奇幻', '虐心'],
+          project: '时计当铺', status: 'draft', starred: true, conflictNote: '',
+          note: '适合作为第一卷开篇钩子，也可以放在终章呼应。',
+          createdAt: Date.now() - 1000 * 60 * 60 * 3, updatedAt: Date.now() - 1000 * 60 * 60 * 3
+        },
+        {
+          id: 'demo-2',
+          content: '城市里有一家只在午夜三点开门的当铺，不收金银，只收「未完成的情绪」；当铺掌柜自己早已没有悔意，所以必须靠客人的执念来维持存在。白天绝不营业，且掌柜无法踏出当铺大门一步。',
+          category: 'world', locked: false, tags: ['规则', '代价', '奇幻'],
+          project: '时计当铺', status: 'outlined', starred: true, conflictNote: '',
+          note: '核心硬设定：掌柜无法离开当铺大门，且只收未完成的情绪。',
+          createdAt: Date.now() - 1000 * 60 * 60 * 14, updatedAt: Date.now() - 1000 * 60 * 60 * 14
+        },
+        {
+          id: 'demo-3',
+          content: '主角以为一直暗中帮助自己的邻家老会计是好心人，直到第 20 章才发现——他是十年前灭门案里唯一活下来、却亲手改写了证词的幸存者。',
+          category: 'conflict', locked: false, tags: ['反转', '悬疑'],
+          project: '长夜无声', status: 'spark', starred: true, conflictNote: '',
+          note: '前期埋两个伏笔：他总避开谈论旧日历，且左手无名指有旧烫伤。',
+          createdAt: Date.now() - 1000 * 60 * 60 * 26, updatedAt: Date.now() - 1000 * 60 * 60 * 26
+        },
+        {
+          id: 'demo-4',
+          content: '大雨倾盆的凌晨便利店，惨白的冷光把玻璃窗照得像一块鱼缸。主角抬头时，看到玻璃内侧慢慢浮现出三个湿漉漉的掌印——但店里除了他空无一人。',
+          category: 'scene', locked: false, tags: ['悬疑', '氛围'],
+          project: '长夜无声', status: 'draft', starred: false, conflictNote: '',
+          note: '用冰箱嗡鸣声和自动门叮咚声做听觉反差。',
+          createdAt: Date.now() - 1000 * 60 * 60 * 50, updatedAt: Date.now() - 1000 * 60 * 60 * 50
+        },
+        {
+          id: 'demo-5',
+          content: '表面上是每天摸鱼、最怕麻烦的咸鱼女医官，实际上一旦碰到毒理案件就会极度冷静，有轻微洁癖但愿意徒手救人。',
+          category: 'character', locked: false, tags: ['反差', '古风'],
+          project: '', status: 'spark', starred: false, conflictNote: '',
+          note: '',
+          createdAt: Date.now() - 1000 * 60 * 60 * 78, updatedAt: Date.now() - 1000 * 60 * 60 * 78
+        },
+        {
+          id: 'demo-6',
+          content: '真正困住人的往往不是遗忘，而是记忆把某一秒无限拉长，让你以为只要再等一会儿，门外那个人就会回来。',
+          category: 'theme', locked: false, tags: ['记忆', '虐心'],
+          project: '时计当铺', status: 'spark', starred: false, conflictNote: '',
+          note: '核心主题句，全书收束用。',
+          createdAt: Date.now() - 1000 * 60 * 60 * 120, updatedAt: Date.now() - 1000 * 60 * 60 * 120
+        }
+      ];
+
+      function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function uid(prefix = 'id') {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      }
+      function formatRelative(ts) {
+        const diff = Date.now() - (ts || Date.now());
+        const m = Math.floor(diff / 60000);
+        if (m < 1) return '刚刚';
+        if (m < 60) return m + '分钟前';
+        const h = Math.floor(m / 60);
+        if (h < 24) return h + '小时前';
+        const d = Math.floor(h / 24);
+        if (d < 7) return d + '天前';
+        const dt = new Date(ts);
+        return `${dt.getMonth() + 1}月${dt.getDate()}日`;
+      }
+
+      // App State
+      const state = {
+        tab: 'library',
+        ideas: [],
+        categories: clone(DEFAULT_CATEGORIES),
+        projects: ['时计当铺', '长夜无声'],
+        api: {
+          preset: 'deepseek',
+          baseUrl: 'https://api.deepseek.com/v1',
+          model: 'deepseek-chat',
+          apiKey: '',
+          autoCheckOnSave: false
+        },
+        sync: {
+          token: '',
+          gistId: '',
+          lastSyncAt: 0
+        },
+        advisorHistory: [],
+        filterCat: 'all', // all | starred | has_conflict | inbox | categoryId
+        filterProject: 'all',
+        filterStatus: 'all',
+        filterMood: 'all',
+        search: '',
+        sort: 'newest',
+        view: 'grid',
+        quickStar: false,
+        quickManualCat: null,
+        quickAiResult: null,
+        digestResult: null,
+        editingId: null,
+        editingOriginalCat: null,
+        lastDeleted: null
+      };
+
+      function hasApiConfigured() {
+        return !!(state.api && state.api.baseUrl && state.api.model && state.api.apiKey && state.api.apiKey.trim());
+      }
+
+      function loadState() {
+        try {
+          const rawV2 = localStorage.getItem(STORAGE_KEY);
+          if (rawV2) {
+            const p = JSON.parse(rawV2);
+            if (Array.isArray(p.ideas)) state.ideas = p.ideas;
+            if (Array.isArray(p.categories) && p.categories.length) state.categories = p.categories;
+            if (Array.isArray(p.projects)) state.projects = p.projects;
+            if (p.api) state.api = Object.assign(state.api, p.api);
+            if (p.sync) state.sync = Object.assign(state.sync, p.sync);
+            if (Array.isArray(p.advisorHistory)) state.advisorHistory = p.advisorHistory;
+            if (p.view === 'grid' || p.view === 'board') state.view = p.view;
+            return;
+          }
+          // Migrate from v1 if present
+          const rawV1 = localStorage.getItem(LEGACY_KEY);
+          if (rawV1) {
+            const p1 = JSON.parse(rawV1);
+            if (Array.isArray(p1.ideas)) {
+              state.ideas = p1.ideas.map(i => Object.assign({ updatedAt: i.createdAt || Date.now(), conflictNote: '' }, i));
+            }
+            if (Array.isArray(p1.categories) && p1.categories.length) state.categories = p1.categories;
+            if (Array.isArray(p1.projects)) state.projects = p1.projects;
+            saveState();
+            return;
+          }
+        } catch (e) {
+          console.warn('loadState error', e);
+        }
+        state.ideas = clone(DEMO_IDEAS);
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ideas: state.ideas,
+            categories: state.categories,
+            projects: state.projects,
+            api: state.api,
+            sync: state.sync,
+            advisorHistory: state.advisorHistory.slice(0, 12),
+            view: state.view
+          }));
+        } catch (e) {
+          console.warn('saveState error', e);
+        }
+      }
+
+      function getCategory(id) {
+        if (id === 'inbox') return INBOX_CAT;
+        return state.categories.find(c => c.id === id) || INBOX_CAT;
+      }
+      function getAllCats() { return [...state.categories, INBOX_CAT]; }
+      function catOptionsHtml() {
+        return getAllCats().map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      }
+
+      // ================= LOCAL CLASSIFIER & RAG RETRIEVAL =================
+      function classifyTextLocal(text) {
+        const clean = (text || '').trim();
+        if (!clean) return { primary: 'inbox', alternatives: [], matchedWords: [], moodTags: [], score: 0 };
+        const scores = {}, matches = {};
+        for (const cat of state.categories) {
+          let s = 0; const hit = [];
+          for (const kw of cat.keywords) {
+            const w = kw.trim();
+            if (w && clean.includes(w)) { s += w.length >= 3 ? 3 : 2; hit.push(w); }
+          }
+          scores[cat.id] = s; matches[cat.id] = hit;
+        }
+        if (/[「『“][^」』”]{4,}[」』”]|"[^"]{6,}"/.test(clean)) {
+          const short = clean.replace(/[「『“”』」"]/g, '').length <= 65;
+          scores.dialogue = (scores.dialogue || 0) + (short ? 6 : 3);
+          matches.dialogue = (matches.dialogue || []).concat('对话引号');
+        }
+        if (/第\s*[\d一二三四五六七八九十百]+\s*[章卷回]/.test(clean)) {
+          scores.plot = (scores.plot || 0) + 3;
+          matches.plot = (matches.plot || []).concat('章节位置');
+        }
+        if (/(表面|看似).{2,}(实际|其实|却)/.test(clean)) {
+          scores.conflict = (scores.conflict || 0) + 3;
+          scores.character = (scores.character || 0) + 2;
+        }
+        const ranked = state.categories.map(c => ({ id: c.id, score: scores[c.id] || 0, hits: matches[c.id] || [] }))
+          .filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+        const moodTags = MOOD_RULES.filter(m => m.words.some(w => clean.includes(w))).map(m => m.tag);
+        const hashTags = [];
+        const re = /#([^\s#，。！？、；：]{1,12})/g; let hm;
+        while ((hm = re.exec(clean)) !== null) hashTags.push(hm[1]);
+        return {
+          primary: ranked.length ? ranked[0].id : 'inbox',
+          alternatives: ranked.slice(1, 3).map(r => r.id),
+          matchedWords: ranked.length ? ranked[0].hits.slice(0, 3) : [],
+          moodTags: Array.from(new Set([...hashTags, ...moodTags])).slice(0, 4),
+          score: ranked.length ? ranked[0].score : 0
+        };
+      }
+
+      const STOP_BIGRAMS = new Set(['的是','不是','一个','这个','那个','可以','什么','如果','因为','所以','自己','他们','我们','你们','时候','没有','已经','还是','就是','只是','怎么','应该','需要','能够','然后','而且','但是','虽然','可能','觉得','以为','突然','开始','发现','非常','比较','这里','那里','这些','那些']);
+
+      function tokenizeZh(text) {
+        const clean = String(text || '').toLowerCase().replace(/[\s，。！？、；：「」『』“”‘’（）()\[\]{}.,!?;:'"~`—…·\-]/g, '');
+        const tokens = new Set();
+        // ASCII words
+        const words = String(text || '').toLowerCase().match(/[a-z0-9]{2,}/g) || [];
+        words.forEach(w => tokens.add(w));
+        // Chinese 2-char bigrams
+        for (let i = 0; i < clean.length - 1; i++) {
+          const bg = clean.slice(i, i + 2);
+          if (!STOP_BIGRAMS.has(bg) && !/^[a-z0-9]+$/.test(bg)) tokens.add(bg);
+        }
+        return tokens;
+      }
+
+      function retrieveContext(queryText, projectFilter = '', mode = 'smart', excludeId = null, maxItems = 18) {
+        const qTokens = tokenizeZh(queryText);
+        const candidates = state.ideas.filter(i => {
+          if (excludeId && i.id === excludeId) return false;
+          if (projectFilter && i.project && i.project !== projectFilter) return false;
+          return true;
+        });
+
+        const scored = candidates.map(item => {
+          const text = [item.content, item.note, (item.tags || []).join(' ')].join(' ');
+          const iTokens = tokenizeZh(text);
+          let overlap = 0;
+          const shared = [];
+          qTokens.forEach(t => {
+            if (iTokens.has(t)) { overlap += 2; if (shared.length < 4) shared.push(t); }
+          });
+
+          let score = overlap;
+          if (projectFilter && item.project === projectFilter) score += 4;
+          if (item.category === 'world') score += (mode === 'core' ? 6 : 2.5);
+          if (item.category === 'character') score += (mode === 'core' ? 5 : 2.0);
+          if (item.category === 'conflict' || item.category === 'theme') score += (mode === 'core' ? 4 : 1.5);
+          if (item.starred) score += 1;
+          return { item, score, overlap, shared };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, maxItems);
+      }
+
+      function formatContextForPrompt(scoredItems) {
+        if (!scoredItems.length) return '（当前设定库为空）';
+        return scoredItems.map(({ item }) => {
+          const catName = getCategory(item.category).name;
+          const proj = item.project ? `《${item.project}》` : '未归档';
+          const tags = (item.tags || []).length ? ` | 标签:${item.tags.join(',')}` : '';
+          const note = item.note ? `\n   备注：${item.note}` : '';
+          return `[ID:${item.id}] 【${catName}】${proj}${tags}\n   ${item.content}${note}`;
+        }).join('\n\n');
+      }
+
+      // Offline heuristic conflict hint (honest, never pretends to be LLM)
+      function localConflictCheck(text, projectFilter = '', excludeId = null) {
+        const retrieved = retrieveContext(text, projectFilter, 'smart', excludeId, 6);
+        const conflicts = [];
+        const negPatterns = /(不能|无法|绝不|禁止|从未|早已死|已死|失去|没有|只收|仅在|只在|唯一)/;
+        const posPatterns = /(白天|随时|可以|能够|自由|踏出|离开|复活|重新|拥有|到处|所有人|不收)/;
+
+        const qNeg = negPatterns.test(text);
+        const qPos = posPatterns.test(text);
+
+        for (const r of retrieved) {
+          if (r.overlap < 4) continue;
+          const itNeg = negPatterns.test(r.item.content);
+          const itPos = posPatterns.test(r.item.content);
+          if ((qNeg && itPos) || (qPos && itNeg) || (r.item.category === 'world' && r.overlap >= 6)) {
+            conflicts.push({
+              targetId: r.item.id,
+              targetExcerpt: r.item.content.slice(0, 72) + (r.item.content.length > 72 ? '…' : ''),
+              reason: `离线检索到高度重合关键词（${r.shared.join('、')}），且存在潜在规则/条件对比，建议人工核对或配置大模型 API 做深度语义审查。`,
+              suggestion: '可在编辑中补充前提条件或说明例外情况。'
+            });
+          }
+        }
+        return {
+          isLocal: true,
+          conflicts: conflicts.slice(0, 3),
+          related: retrieved.filter(r => r.overlap >= 2).slice(0, 3)
+        };
+      }
+
+      // ================= LLM API CLIENT =================
+      function extractJsonObject(raw) {
+        let s = String(raw || '').trim();
+        // Strip markdown fences
+        s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        try { return JSON.parse(s); } catch (e) {}
+        const start = s.indexOf('{');
+        const end = s.lastIndexOf('}');
+        if (start !== -1 && end > start) {
+          try { return JSON.parse(s.slice(start, end + 1)); } catch (e) {}
+        }
+        throw new Error('模型未返回有效 JSON，请重试或更换指令遵循更好的模型');
+      }
+
+      async function callLLM(systemPrompt, userPrompt, expectJson = true) {
+        if (!hasApiConfigured()) {
+          throw new Error('NO_API_KEY');
+        }
+        const base = state.api.baseUrl.trim().replace(/\/+$/, '');
+        const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+        const body = {
+          model: state.api.model.trim(),
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: 0.4
+        };
+        if (expectJson) body.response_format = { type: 'json_object' };
+
+        let res;
+        try {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${state.api.apiKey.trim()}`
+            },
+            body: JSON.stringify(body)
+          });
+        } catch (networkErr) {
+          throw new Error('网络请求被拦截或连接失败（若在内置预览窗口内，请下载本文件后在浏览器打开或部署到 GitHub Pages 使用）');
+        }
+
+        // Retry once without response_format if provider doesn't support it
+        if (!res.ok && expectJson && res.status === 400) {
+          delete body.response_format;
+          res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${state.api.apiKey.trim()}`
+            },
+            body: JSON.stringify(body)
+          });
+        }
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`API 错误 (${res.status})：${errText.slice(0, 140) || '请检查 Key、Base URL 或模型名'}`);
+        }
+
+        const data = await res.json();
+        const content = data?.choices?.[0]?.message?.content;
+        if (!content) throw new Error('模型返回为空');
+        return expectJson ? extractJsonObject(content) : content;
+      }
+
+      const CAT_ENUM_TEXT = () => state.categories.map(c => `${c.id}(${c.name})`).join('、') + '、inbox(待整理)';
+
+      async function analyzeSingleIdeaAI(text, project = '', excludeId = null) {
+        const retrieved = retrieveContext(text, project, 'smart', excludeId, 16);
+        const contextStr = formatContextForPrompt(retrieved);
+        const sys = `你是资深小说策划编辑兼设定审查官（防吃书助手）。
+请严格只输出一个 JSON 对象，不要输出任何额外解释。
+可用分类 ID：${CAT_ENUM_TEXT()}。
+JSON 格式：
+{
+  "category": "分类id",
+  "tags": ["2到4个简短中文标签"],
+  "summary": "一句话总结这条灵感的核心价值（25字内）",
+  "conflict": {
+    "hasConflict": true/false,
+    "severity": "none" | "low" | "high",
+    "items": [
+      {
+        "targetId": "冲突对应的原设定ID",
+        "targetExcerpt": "原设定关键片段",
+        "reason": "为什么冲突或存在逻辑张力",
+        "suggestion": "如何调和或改写"
+      }
+    ]
+  },
+  "extensions": [
+    "基于现有设定延伸出的方向建议1（简短可执行）",
+    "延伸方向建议2"
+  ]
+}
+注意：只有真正与已有背景/世界观/人物硬设定矛盾时才标 hasConflict=true；如果只是补充拓展则标 false。`;
+
+        const user = `【新灵感】\n作品：${project || '未归档'}\n内容：${text}\n\n【现有相关设定库（请逐条比对是否冲突）】\n${contextStr}`;
+        const out = await callLLM(sys, user, true);
+        return { isLocal: false, data: out, retrieved };
+      }
+
+      async function digestChatAI(chatText, focus = '', project = '') {
+        const retrieved = retrieveContext(chatText, project, 'core', null, 20);
+        const contextStr = formatContextForPrompt(retrieved);
+        const sys = `你是资深小说编辑兼设定档案员。用户会粘贴一段和其他 AI 的聊天记录。
+请归纳总结这段对话，提取所有有价值的小说灵感碎片，并严格比对现有设定库检测是否有世界观/背景/人物设定冲突。
+严格只输出一个 JSON 对象，可用分类 ID：${CAT_ENUM_TEXT()}。
+JSON 格式：
+{
+  "summary": "整段聊天记录的3-5句核心归纳",
+  "overallConflict": "无明显冲突" | "存在轻度张力" | "发现明显设定冲突",
+  "items": [
+    {
+      "content": "提炼后的独立灵感表述（完整清晰、可单独入库）",
+      "category": "分类id",
+      "tags": ["标签1", "标签2"],
+      "conflict": {
+        "hasConflict": true/false,
+        "severity": "none" | "low" | "high",
+        "targetId": "关联原设定ID（无则为空字符串）",
+        "targetExcerpt": "原设定关键句",
+        "reason": "冲突说明",
+        "suggestion": "不吃书的修正建议或改写稿"
+      }
+    }
+  ]
+}`;
+        const user = `【重点关注】${focus || '全面提取灵感并排查与现有背景、世界观、人设的冲突'}\n【所属作品】${project || '未归档'}\n\n【聊天记录】\n${chatText.slice(0, 12000)}\n\n【现有设定库】\n${contextStr}`;
+        const out = await callLLM(sys, user, true);
+        return { isLocal: false, data: out };
+      }
+
+      async function adviseExtensionsAI(question, project = '', scope = 'smart') {
+        const maxN = scope === 'all' ? 30 : 20;
+        const retrieved = retrieveContext(question, project, scope, null, maxN);
+        const contextStr = formatContextForPrompt(retrieved);
+        const sys = `你是富有创造力又严谨的小说架构顾问。
+请基于用户现有的设定库回答他的问题，给出有创意且与已有背景自洽（如可能产生冲突要明确提醒）的灵感方向与延伸选项。
+严格只输出一个 JSON 对象，可用分类 ID：${CAT_ENUM_TEXT()}。
+JSON 格式：
+{
+  "diagnosis": "对当前已有设定的简短观察/脉络诊断（2-3句）",
+  "suggestions": [
+    {
+      "title": "方向小标题（12字内）",
+      "category": "分类id",
+      "content": "可直接存入灵感库的完整设定/剧情/人物延伸表述",
+      "linkToExisting": "它如何呼应或盘活哪条现有设定",
+      "riskWarning": "潜在的雷区或与现有设定的冲突提示（无则留空）",
+      "tags": ["标签1", "标签2"]
+    }
+  ]
+}
+请给出 3 到 4 个真正不同角度的 suggestions。`;
+        const user = `【作者提问】\n${question}\n\n【作品范围】${project || '全部作品'}\n\n【检索到的现有设定】\n${contextStr}`;
+        const out = await callLLM(sys, user, true);
+        return { isLocal: false, data: out, usedCount: retrieved.length };
+      }
+
+      // ================= UI HELPERS =================
+      let toastTimer = null;
+      function showToast(msg, canUndo = false) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        const undoBtn = document.getElementById('toast-undo');
+        if (canUndo && state.lastDeleted) undoBtn.classList.remove('hidden');
+        else undoBtn.classList.add('hidden');
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), canUndo ? 4500 : 2800);
+      }
+
+      function copyToClipboard(text, msg = '已复制') {
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else fallbackCopy(text, msg);
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast(msg); } catch { showToast('复制失败，请手动选中复制'); }
+        ta.remove();
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function switchTab(tab) {
+        state.tab = tab;
+        ['library', 'digest', 'advisor', 'settings'].forEach(t => {
+          document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.getElementById('sidebar-library-filters').classList.toggle('hidden', tab !== 'library');
+
+        document.querySelectorAll('.desk-tab').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors bg-[var(--accent)] font-medium text-[var(--foreground)]'
+            : 'desk-tab w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors text-[var(--muted-foreground)] hover:bg-[var(--accent)]/60 hover:text-[var(--foreground)]';
+        });
+        document.querySelectorAll('.mob-tab').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = active
+            ? 'mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer text-[var(--primary)] font-semibold'
+            : 'mob-tab flex flex-col items-center justify-center gap-0.5 text-xs cursor-pointer text-[var(--muted-foreground)]';
+        });
+
+        if (tab === 'digest') {
+          document.getElementById('digest-mode-hint').textContent = hasApiConfigured()
+            ? `已连接 ${state.api.model}，将自动执行语义提炼与冲突审查`
+            : '未配置 API Key：将使用离线拆分 + 关键词冲突初筛（或点「复制整理 Prompt」）';
+        }
+        if (tab === 'advisor') {
+          updateAdvisorContextInfo();
+          renderAdvisorHistory();
+        }
+        if (tab === 'settings') renderSettingsFields();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function updateStatusIndicators() {
+        const dot = document.getElementById('ai-status-dot');
+        const label = document.getElementById('ai-status-label');
+        if (hasApiConfigured()) {
+          dot.style.background = 'var(--success)';
+          label.textContent = `AI · ${state.api.model.split('/').pop().slice(0, 14)}`;
+        } else {
+          dot.style.background = 'var(--muted-foreground)';
+          label.textContent = '本地模式';
+        }
+        const syncLabel = document.getElementById('sync-status-label');
+        if (state.sync.token && state.sync.gistId) {
+          syncLabel.textContent = state.sync.lastSyncAt ? `同步 ${formatRelative(state.sync.lastSyncAt)}` : '已配同步';
+        } else {
+          syncLabel.textContent = '未开启同步';
+        }
+      }
+
+      function renderSelectOptions() {
+        const projOpts = `<option value="">未归档作品</option>` +
+          state.projects.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        const projAllOpts = `<option value="">全部作品</option>` +
+          state.projects.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+        const qProj = document.getElementById('quick-project');
+        const curQ = qProj.value;
+        qProj.innerHTML = projOpts;
+        qProj.value = state.projects.includes(curQ) ? curQ : '';
+
+        document.getElementById('edit-project').innerHTML = projOpts;
+        document.getElementById('digest-project').innerHTML = projAllOpts;
+        document.getElementById('advisor-project').innerHTML = projAllOpts;
+
+        const mp = document.getElementById('filter-project-mobile');
+        mp.innerHTML = `<option value="all">全部作品</option>` +
+          state.projects.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('') +
+          `<option value="__none__">未归档</option>`;
+        mp.value = state.filterProject;
+
+        const tags = new Set();
+        state.ideas.forEach(i => (i.tags || []).forEach(t => tags.add(t)));
+        const moodSel = document.getElementById('filter-mood');
+        const curM = moodSel.value;
+        moodSel.innerHTML = `<option value="all">全部基调</option>` + Array.from(tags).sort().map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+        moodSel.value = tags.has(curM) ? curM : 'all';
+        if (moodSel.value !== state.filterMood) state.filterMood = 'all';
+
+        document.getElementById('edit-category').innerHTML = catOptionsHtml();
+      }
+
+      function countByCat(catId) {
+        if (catId === 'all') return state.ideas.length;
+        if (catId === 'starred') return state.ideas.filter(i => i.starred).length;
+        if (catId === 'has_conflict') return state.ideas.filter(i => !!i.conflictNote).length;
+        return state.ideas.filter(i => i.category === catId).length;
+      }
+
+      function renderSidebar() {
+        const specials = [
+          { id: 'all', label: '全部灵感', count: countByCat('all'), dot: 'var(--primary)' },
+          { id: 'starred', label: '星标收藏', count: countByCat('starred'), dot: 'var(--warning)' },
+          { id: 'has_conflict', label: '待解冲突', count: countByCat('has_conflict'), dot: 'var(--error)' },
+          { id: 'inbox', label: '待整理', count: countByCat('inbox'), dot: 'var(--muted-foreground)' }
+        ];
+        document.getElementById('sidebar-special').innerHTML = specials.map(s => {
+          const active = state.filterCat === s.id;
+          return `<button type="button" data-cat="${s.id}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${active ? 'bg-[var(--accent)] font-medium text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)]/60 hover:text-[var(--foreground)]'}">
+            <span class="flex items-center gap-2 min-w-0"><span class="cat-dot" style="background:${s.dot}"></span><span class="truncate">${s.label}</span></span>
+            <span class="font-mono tabular-nums opacity-80">${s.count}</span>
+          </button>`;
+        }).join('');
+
+        document.getElementById('sidebar-cats').innerHTML = state.categories.map(c => {
+          const active = state.filterCat === c.id;
+          return `<button type="button" data-cat="${c.id}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${active ? 'bg-[var(--accent)] font-medium text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)]/60 hover:text-[var(--foreground)]'}">
+            <span class="flex items-center gap-2 min-w-0"><span class="cat-dot" style="background:${c.color}"></span><span class="truncate">${escapeHtml(c.name)}</span></span>
+            <span class="font-mono tabular-nums opacity-80">${countByCat(c.id)}</span>
+          </button>`;
+        }).join('');
+
+        const pills = [
+          { id: 'all', name: '全部', color: 'var(--primary)', count: countByCat('all') },
+          { id: 'has_conflict', name: '冲突', color: 'var(--error)', count: countByCat('has_conflict') },
+          { id: 'starred', name: '收藏', color: 'var(--warning)', count: countByCat('starred') },
+          ...state.categories.map(c => ({ id: c.id, name: c.name, color: c.color, count: countByCat(c.id) })),
+          { id: 'inbox', name: '待整理', color: 'var(--muted-foreground)', count: countByCat('inbox') }
+        ];
+        document.getElementById('mobile-cats').innerHTML = pills.map(p => {
+          const active = state.filterCat === p.id;
+          return `<button type="button" data-cat="${p.id}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap shrink-0 cursor-pointer ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium' : 'bg-[var(--card)] border-[var(--border)]'}">
+            ${active ? '' : `<span class="cat-dot" style="background:${p.color}"></span>`}
+            <span>${escapeHtml(p.name)}</span>
+            <span class="font-mono tabular-nums opacity-75">${p.count}</span>
+          </button>`;
+        }).join('');
+
+        const projItems = [
+          { id: 'all', label: '全部作品', count: state.ideas.length },
+          ...state.projects.map(p => ({ id: p, label: p, count: state.ideas.filter(i => i.project === p).length })),
+          { id: '__none__', label: '未归档', count: state.ideas.filter(i => !i.project).length }
+        ];
+        document.getElementById('sidebar-projects').innerHTML = projItems.map(p => {
+          const active = state.filterProject === p.id;
+          return `<button type="button" data-proj="${escapeHtml(p.id)}" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${active ? 'bg-[var(--accent)] font-medium text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)]/60 hover:text-[var(--foreground)]'}">
+            <span class="truncate">${escapeHtml(p.label)}</span>
+            <span class="font-mono tabular-nums opacity-80">${p.count}</span>
+          </button>`;
+        }).join('');
+
+        const total = state.ideas.length;
+        const weekAgo = Date.now() - 7 * 86400000;
+        document.getElementById('stat-total').textContent = total + ' 条';
+        document.getElementById('stat-week').textContent = state.ideas.filter(i => i.createdAt >= weekAgo).length;
+        document.getElementById('stat-conflict').textContent = countByCat('has_conflict');
+        document.getElementById('stat-used').textContent = state.ideas.filter(i => i.status === 'outlined' || i.status === 'used').length;
+
+        const bar = document.getElementById('dist-bar');
+        bar.innerHTML = total ? getAllCats().map(c => {
+          const cnt = countByCat(c.id);
+          return cnt ? `<div title="${escapeHtml(c.name)}：${cnt}条" style="width:${(cnt / total) * 100}%;background:${c.color}"></div>` : '';
+        }).join('') : '';
+      }
+
+      function renderLivePreview() {
+        const text = document.getElementById('quick-input').value;
+        const res = classifyTextLocal(text);
+        const activeId = state.quickManualCat || res.primary;
+        const cat = getCategory(activeId);
+        const chip = document.getElementById('preview-cat-chip');
+        const altWrap = document.getElementById('preview-alt-cats');
+        const tagWrap = document.getElementById('preview-tags');
+
+        if (!text.trim()) {
+          chip.innerHTML = `<span class="cat-dot" style="background:var(--muted-foreground)"></span><span>等待输入</span>`;
+          altWrap.innerHTML = ''; tagWrap.innerHTML = '';
+          return;
+        }
+        chip.innerHTML = `<span class="cat-dot" style="background:${cat.color}"></span><span>${escapeHtml(cat.name)}</span>`;
+        const alts = [];
+        if (state.quickManualCat && res.primary !== state.quickManualCat) alts.push(res.primary);
+        res.alternatives.forEach(a => { if (a !== activeId && !alts.includes(a)) alts.push(a); });
+        altWrap.innerHTML = alts.slice(0, 2).map(id => {
+          const c = getCategory(id);
+          return `<button type="button" data-pick-cat="${id}" class="px-2 py-0.5 rounded-full border border-dashed border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">→${escapeHtml(c.name)}</button>`;
+        }).join('');
+        tagWrap.innerHTML = res.moodTags.map(t => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${escapeHtml(t)}</span>`).join('');
+      }
+
+      function getFilteredIdeas() {
+        const q = state.search.trim().toLowerCase();
+        const list = state.ideas.filter(item => {
+          if (state.filterCat === 'starred' && !item.starred) return false;
+          if (state.filterCat === 'has_conflict' && !item.conflictNote) return false;
+          if (!['all', 'starred', 'has_conflict'].includes(state.filterCat) && item.category !== state.filterCat) return false;
+          if (state.filterProject === '__none__' && item.project) return false;
+          if (state.filterProject !== 'all' && state.filterProject !== '__none__' && item.project !== state.filterProject) return false;
+          if (state.filterStatus !== 'all' && item.status !== state.filterStatus) return false;
+          if (state.filterMood !== 'all' && !(item.tags || []).includes(state.filterMood)) return false;
+          if (q) {
+            const hay = [item.content, item.note, item.conflictNote, item.project, (item.tags || []).join(' '), getCategory(item.category).name].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        list.sort((a, b) => {
+          if (state.sort === 'starred' && !!b.starred !== !!a.starred) return b.starred ? 1 : -1;
+          return state.sort === 'oldest' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
+        });
+        return list;
+      }
+
+      function renderCard(item, compact = false) {
+        const cat = getCategory(item.category);
+        const tagsHtml = (item.tags || []).map(t =>
+          `<button type="button" data-filter-tag="${escapeHtml(t)}" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs cursor-pointer">#${escapeHtml(t)}</button>`
+        ).join('');
+        return `<article class="bg-[var(--card)] border ${item.conflictNote ? 'border-[var(--error)]' : 'border-[var(--border)]'} rounded-xl p-3.5 flex flex-col justify-between gap-2.5 hover:border-[var(--primary)]/50 transition-colors fade-in min-w-0">
+          <div class="space-y-2 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 text-xs">
+                <span class="cat-dot" style="background:${cat.color}"></span>
+                <span class="font-medium truncate">${escapeHtml(cat.name)}</span>
+                ${item.project ? `<span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] truncate max-w-[100px]">${escapeHtml(item.project)}</span>` : ''}
+                ${item.conflictNote ? `<span class="px-1.5 py-0.5 rounded text-xs font-medium shrink-0" style="color:var(--error); background:color-mix(in srgb,var(--error) 12%,transparent)">冲突预警</span>` : ''}
+              </div>
+              <button type="button" data-toggle-star="${item.id}" class="w-6 h-6 rounded-md hover:bg-[var(--accent)] flex items-center justify-center text-sm cursor-pointer shrink-0" style="color:${item.starred ? 'var(--warning)' : 'var(--muted-foreground)'}">${item.starred ? '★' : '☆'}</button>
+            </div>
+            <div data-edit-id="${item.id}" class="cursor-pointer">
+              <p class="text-sm leading-relaxed whitespace-pre-wrap break-words ${compact ? 'line-clamp-4' : ''}">${escapeHtml(item.content)}</p>
+              ${item.conflictNote ? `<p class="mt-1.5 text-xs pl-2 border-l-2 break-words" style="border-color:var(--error); color:var(--error)">⚠ ${escapeHtml(item.conflictNote)}</p>` : ''}
+              ${item.note ? `<p class="mt-1.5 text-xs text-[var(--muted-foreground)] border-l-2 border-[var(--border)] pl-2 break-words">${escapeHtml(item.note)}</p>` : ''}
+            </div>
+            ${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ''}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">${escapeHtml(STATUS_LABELS[item.status] || '闪念')}</span>
+              <span class="truncate">${formatRelative(item.createdAt)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-copy-id="${item.id}" class="px-2 py-0.5 rounded hover:bg-[var(--accent)] cursor-pointer">复制</button>
+              <button type="button" data-edit-id="${item.id}" class="px-2 py-0.5 rounded hover:bg-[var(--accent)] cursor-pointer">编辑</button>
+            </div>
+          </div>
+        </article>`;
+      }
+
+      function renderIdeas() {
+        const list = getFilteredIdeas();
+        const bar = document.getElementById('active-filter-bar');
+        const chips = [];
+        if (state.filterCat !== 'all') {
+          const label = state.filterCat === 'starred' ? '星标收藏' : state.filterCat === 'has_conflict' ? '待解冲突' : getCategory(state.filterCat).name;
+          chips.push(`筛选：${label}`);
+        }
+        if (state.filterProject !== 'all') chips.push(`作品：${state.filterProject === '__none__' ? '未归档' : state.filterProject}`);
+        if (state.filterStatus !== 'all') chips.push(`状态：${STATUS_LABELS[state.filterStatus]}`);
+        if (state.filterMood !== 'all') chips.push(`#${state.filterMood}`);
+        if (state.search.trim()) chips.push(`“${state.search.trim()}”`);
+
+        if (chips.length) {
+          bar.classList.remove('hidden'); bar.classList.add('flex');
+          bar.innerHTML = `<span>${list.length} 条结果 ·</span>` +
+            chips.map(c => `<span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(c)}</span>`).join('') +
+            `<button id="btn-clear-filters" type="button" class="text-[var(--link)] hover:underline cursor-pointer">清除</button>`;
+          document.getElementById('btn-clear-filters').onclick = () => {
+            state.filterCat = 'all'; state.filterProject = 'all'; state.filterStatus = 'all'; state.filterMood = 'all'; state.search = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-status').value = 'all';
+            document.getElementById('filter-mood').value = 'all';
+            render();
+          };
+        } else {
+          bar.classList.add('hidden'); bar.classList.remove('flex');
+        }
+
+        const gridBtn = document.getElementById('view-grid');
+        const boardBtn = document.getElementById('view-board');
+        gridBtn.className = state.view === 'grid' ? 'px-2.5 py-1 text-xs rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer' : 'px-2.5 py-1 text-xs rounded-md text-[var(--muted-foreground)] cursor-pointer';
+        boardBtn.className = state.view === 'board' ? 'px-2.5 py-1 text-xs rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer' : 'px-2.5 py-1 text-xs rounded-md text-[var(--muted-foreground)] cursor-pointer';
+
+        const container = document.getElementById('ideas-container');
+        if (!list.length) {
+          container.innerHTML = `<div class="bg-[var(--card)] border border-dashed border-[var(--border)] rounded-xl py-12 px-4 text-center space-y-1.5">
+            <p class="text-sm font-medium">没有匹配的灵感记录</p>
+            <p class="text-xs text-[var(--muted-foreground)]">在上方闪念速记输入，或前往「提炼对话」整段导入。</p>
+          </div>`;
+          return;
+        }
+        if (state.view === 'grid') {
+          container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${list.map(i => renderCard(i, false)).join('')}</div>`;
+        } else {
+          const groups = getAllCats().map(cat => ({ cat, items: list.filter(i => i.category === cat.id) })).filter(g => g.items.length);
+          container.innerHTML = `<div class="flex gap-3 overflow-x-auto pb-2 items-start">${groups.map(g => `
+            <div class="w-[285px] sm:w-[305px] shrink-0 bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5 space-y-2.5">
+              <div class="flex items-center justify-between px-1.5 text-xs font-semibold">
+                <span class="flex items-center gap-2"><span class="cat-dot" style="background:${g.cat.color}"></span>${escapeHtml(g.cat.name)}</span>
+                <span class="font-mono tabular-nums text-[var(--muted-foreground)]">${g.items.length}</span>
+              </div>
+              <div class="space-y-2.5">${g.items.map(i => renderCard(i, true)).join('')}</div>
+            </div>`).join('')}</div>`;
+        }
+      }
+
+      // Render Quick AI Analysis Result
+      function renderQuickAiResult(res) {
+        const box = document.getElementById('quick-ai-result');
+        if (!res) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.classList.remove('hidden');
+
+        if (res.isLocal) {
+          const cls = classifyTextLocal(document.getElementById('quick-input').value);
+          const cat = getCategory(state.quickManualCat || cls.primary);
+          const conflictHtml = res.conflicts.length
+            ? res.conflicts.map(c => `<div class="rounded-lg border conflict-card-med p-2.5 text-xs space-y-1">
+                <div class="font-medium">⚠ 可能相关设定（需人工复核）</div>
+                <div class="text-[var(--muted-foreground)]">原设定：${escapeHtml(c.targetExcerpt)}</div>
+                <div>${escapeHtml(c.reason)}</div>
+                <button type="button" data-open-target="${c.targetId}" class="text-[var(--link)] hover:underline cursor-pointer">查看原设定</button>
+              </div>`).join('')
+            : `<div class="text-xs text-[var(--muted-foreground)]">离线初筛未发现明显关键词冲突（配置大模型 API 可做语义级冲突检测）。</div>`;
+          box.innerHTML = `<div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium">离线初筛结果 · 建议归入「${escapeHtml(cat.name)}」</span>
+              <button type="button" data-tab="settings" class="text-[var(--link)] hover:underline cursor-pointer">配置 API 升级深度审查</button>
+            </div>
+            ${conflictHtml}
+          </div>`;
+          return;
+        }
+
+        const d = res.data;
+        const cat = getCategory(d.category || 'inbox');
+        const hasConf = d.conflict?.hasConflict && Array.isArray(d.conflict.items) && d.conflict.items.length > 0;
+        const sevClass = d.conflict?.severity === 'high' ? 'conflict-card-high' : hasConf ? 'conflict-card-med' : 'ok-card';
+        const conflictTitle = d.conflict?.severity === 'high' ? '⚠ 发现严重设定冲突' : hasConf ? '⚠ 存在轻度设定张力/潜在冲突' : '✓ 未发现与现有背景冲突';
+
+        const conflictsHtml = hasConf ? d.conflict.items.map(c => `
+          <div class="mt-2 pt-2 border-t border-[var(--border)]/60 space-y-1">
+            <div class="text-[var(--muted-foreground)]">关联原设定：${escapeHtml(c.targetExcerpt || '（见原卡片）')}
+              ${c.targetId ? `<button type="button" data-open-target="${escapeHtml(c.targetId)}" class="ml-1.5 text-[var(--link)] hover:underline cursor-pointer">打开对照</button>` : ''}
+            </div>
+            <div><strong>冲突点：</strong>${escapeHtml(c.reason)}</div>
+            ${c.suggestion ? `<div><strong>调和建议：</strong>${escapeHtml(c.suggestion)}</div>` : ''}
+          </div>`).join('') : '';
+
+        const extHtml = (d.extensions || []).length ? `<div class="space-y-1 pt-1">
+          <div class="font-medium text-[var(--muted-foreground)]">AI 顺手给你的延伸选项：</div>
+          ${d.extensions.map(e => `<div class="flex items-start justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5">
+            <span>${escapeHtml(e)}</span>
+            <button type="button" data-save-ext="${escapeHtml(e)}" data-ext-cat="${escapeHtml(d.category || 'plot')}" class="text-[var(--link)] shrink-0 hover:underline cursor-pointer">+另存</button>
+          </div>`).join('')}
+        </div>` : '';
+
+        box.innerHTML = `<div class="rounded-xl border ${sevClass} p-3 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-semibold">
+              <span>${conflictTitle}</span>
+              <span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] font-normal">分类：${escapeHtml(cat.name)}</span>
+            </div>
+            <button type="button" id="btn-apply-quick-ai" class="px-3 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">采纳并保存</button>
+          </div>
+          ${d.summary ? `<div class="text-[var(--muted-foreground)]">提炼：${escapeHtml(d.summary)}</div>` : ''}
+          ${(d.tags || []).length ? `<div class="flex flex-wrap gap-1">${d.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+          ${conflictsHtml}
+          ${extHtml}
+        </div>`;
+
+        const applyBtn = document.getElementById('btn-apply-quick-ai');
+        if (applyBtn) {
+          applyBtn.onclick = () => {
+            const content = document.getElementById('quick-input').value.trim();
+            if (!content) return;
+            const cNote = hasConf ? d.conflict.items.map(c => c.reason).join('；') : '';
+            state.ideas.unshift({
+              id: uid(),
+              content,
+              category: getCategory(d.category).id,
+              locked: true,
+              tags: Array.isArray(d.tags) ? d.tags.slice(0, 6) : [],
+              project: document.getElementById('quick-project').value,
+              status: 'spark',
+              starred: state.quickStar,
+              note: d.summary ? `AI提炼：${d.summary}` : '',
+              conflictNote: cNote,
+              createdAt: Date.now(),
+              updatedAt: Date.now()
+            });
+            document.getElementById('quick-input').value = '';
+            state.quickManualCat = null; state.quickStar = false; state.quickAiResult = null;
+            document.getElementById('quick-star').textContent = '☆ 收藏';
+            renderQuickAiResult(null);
+            saveState(); render();
+            showToast(hasConf ? '已保存并保留冲突提醒' : `已归入「${cat.name}」`);
+          };
+        }
+      }
+
+      // ================= DIGEST CHAT LOG =================
+      function renderDigestResults(res) {
+        const wrap = document.getElementById('digest-results');
+        if (!res) { wrap.classList.add('hidden'); return; }
+        wrap.classList.remove('hidden');
+
+        const d = res.data;
+        const items = d.items || [];
+        const conflictCount = items.filter(it => it.conflict?.hasConflict).length;
+
+        wrap.innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold">提炼总结（共 ${items.length} 条）</h3>
+                ${res.isLocal ? `<span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">离线拆分模式</span>` : ''}
+                ${conflictCount ? `<span class="px-2 py-0.5 rounded-full font-medium" style="color:var(--error);background:color-mix(in srgb,var(--error) 12%,transparent)">⚠ ${conflictCount} 条预警</span>` : `<span class="px-2 py-0.5 rounded-full" style="color:var(--success);background:color-mix(in srgb,var(--success) 12%,transparent)">无明显冲突</span>`}
+              </div>
+              <button id="btn-digest-save-selected" type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">
+                勾选条目批量入库
+              </button>
+            </div>
+            <p class="text-sm leading-relaxed text-[var(--foreground)]">${escapeHtml(d.summary || '')}</p>
+          </div>
+          <div class="space-y-2.5">
+            ${items.map((it, idx) => {
+              const hasConf = !!it.conflict?.hasConflict;
+              const sevClass = it.conflict?.severity === 'high' ? 'conflict-card-high' : hasConf ? 'conflict-card-med' : 'bg-[var(--card)] border-[var(--border)]';
+              return `<div class="rounded-xl border ${sevClass} p-3.5 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 cursor-pointer font-medium">
+                    <input type="checkbox" class="digest-check accent-[var(--primary)]" data-idx="${idx}" checked />
+                    <span>条目 ${idx + 1}</span>
+                    ${hasConf ? `<span style="color:var(--error)">⚠ 与现有设定冲突</span>` : ''}
+                  </label>
+                  <select data-digest-cat="${idx}" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+                    ${getAllCats().map(c => `<option value="${c.id}" ${c.id === (it.category || 'inbox') ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <textarea data-digest-content="${idx}" rows="2" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-2 text-sm leading-relaxed">${escapeHtml(it.content)}</textarea>
+                ${(it.tags || []).length ? `<div class="flex flex-wrap gap-1">${it.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                ${hasConf ? `<div class="pt-2 border-t border-[var(--border)]/70 space-y-1">
+                  <div class="text-[var(--muted-foreground)]">关联原设定：${escapeHtml(it.conflict.targetExcerpt || '')}
+                    ${it.conflict.targetId ? `<button type="button" data-open-target="${escapeHtml(it.conflict.targetId)}" class="ml-1 text-[var(--link)] hover:underline cursor-pointer">查看</button>` : ''}
+                  </div>
+                  <div><strong>冲突说明：</strong>${escapeHtml(it.conflict.reason)}</div>
+                  ${it.conflict.suggestion ? `<div class="flex flex-wrap items-center justify-between gap-2">
+                    <span><strong>建议：</strong>${escapeHtml(it.conflict.suggestion)}</span>
+                    ${!res.isLocal ? `<button type="button" data-apply-fix="${idx}" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] cursor-pointer shrink-0">附加到文本</button>` : ''}
+                  </div>` : ''}
+                </div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>`;
+
+        document.querySelectorAll('[data-apply-fix]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.applyFix);
+            const ta = document.querySelector(`[data-digest-content="${idx}"]`);
+            const sug = items[idx]?.conflict?.suggestion;
+            if (ta && sug) ta.value = `${ta.value.trim()}\n（修正备忘：${sug}）`;
+          };
+        });
+
+        document.getElementById('btn-digest-save-selected').onclick = () => {
+          const proj = document.getElementById('digest-project').value;
+          const checks = Array.from(document.querySelectorAll('.digest-check')).filter(c => c.checked);
+          if (!checks.length) return showToast('请至少勾选一条');
+          const now = Date.now();
+          checks.forEach((chk, i) => {
+            const idx = Number(chk.dataset.idx);
+            const orig = items[idx];
+            const content = document.querySelector(`[data-digest-content="${idx}"]`).value.trim();
+            const category = document.querySelector(`[data-digest-cat="${idx}"]`).value;
+            if (!content) return;
+            state.ideas.unshift({
+              id: uid('chat') + '-' + i,
+              content,
+              category,
+              locked: true,
+              tags: Array.isArray(orig.tags) ? orig.tags.slice(0, 6) : [],
+              project: proj,
+              status: 'spark',
+              starred: false,
+              note: '来源：AI 对话提炼',
+              conflictNote: orig.conflict?.hasConflict ? (orig.conflict.reason || '需核对现有设定') : '',
+              createdAt: now - i * 10,
+              updatedAt: now - i * 10
+            });
+          });
+          saveState();
+          render();
+          showToast(`已入库 ${checks.length} 条灵感`);
+          switchTab('library');
+        };
+      }
+
+      // ================= ADVISOR =================
+      function updateAdvisorContextInfo() {
+        const proj = document.getElementById('advisor-project').value;
+        const count = state.ideas.filter(i => !proj || i.project === proj).length;
+        document.getElementById('advisor-context-info').textContent = `当前可检索 ${count} 条现有资料作为背景上下文`;
+      }
+
+      function renderAdvisorEntry(entry, targetId = 'advisor-output') {
+        const wrap = document.getElementById(targetId);
+        if (!entry) { wrap.innerHTML = ''; return; }
+        const suggestions = entry.suggestions || [];
+        wrap.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 fade-in">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>提问：${escapeHtml(entry.question)}</span>
+              <span>已检索 ${entry.usedCount || 0} 条设定 · ${formatRelative(entry.createdAt)}</span>
+            </div>
+            ${entry.diagnosis ? `<p class="text-sm leading-relaxed rounded-lg info-tint px-3 py-2">${escapeHtml(entry.diagnosis)}</p>` : ''}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${suggestions.map((s, i) => {
+              const cat = getCategory(s.category || 'plot');
+              return `<div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3.5 flex flex-col justify-between gap-2.5 text-xs">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-sm">${escapeHtml(s.title || `方向 ${i + 1}`)}</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] shrink-0">
+                      <span class="cat-dot" style="background:${cat.color}"></span>${escapeHtml(cat.name)}
+                    </span>
+                  </div>
+                  <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(s.content)}</p>
+                  ${s.linkToExisting ? `<div class="text-[var(--muted-foreground)]">呼应：${escapeHtml(s.linkToExisting)}</div>` : ''}
+                  ${s.riskWarning ? `<div style="color:var(--warning)">⚠ 注意：${escapeHtml(s.riskWarning)}</div>` : ''}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                  <div class="flex flex-wrap gap-1">${(s.tags || []).map(t => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">#${escapeHtml(t)}</span>`).join('')}</div>
+                  <button type="button" data-save-ext="${escapeHtml(s.content)}" data-ext-cat="${escapeHtml(cat.id)}" data-ext-note="${escapeHtml(s.linkToExisting || 'AI 延伸建议')}" data-ext-tags="${escapeHtml((s.tags || []).join(','))}" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0">存入灵感箱</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      function renderAdvisorHistory() {
+        const wrap = document.getElementById('advisor-history');
+        if (state.advisorHistory.length <= 1) { wrap.innerHTML = ''; return; }
+        wrap.innerHTML = `<div class="text-xs font-medium text-[var(--muted-foreground)] px-1 pt-2">最近延伸记录</div>` +
+          state.advisorHistory.slice(1, 5).map((h, i) => `
+            <button type="button" data-open-history="${i + 1}" class="w-full text-left bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--accent)]/60 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer">
+              <span class="truncate font-medium">${escapeHtml(h.question)}</span>
+              <span class="text-[var(--muted-foreground)] shrink-0">${(h.suggestions || []).length} 个建议 · ${formatRelative(h.createdAt)}</span>
+            </button>`).join('');
+      }
+
+      // ================= SETTINGS & CLOUD GIST SYNC =================
+      function renderSettingsFields() {
+        document.getElementById('cfg-base-url').value = state.api.baseUrl || '';
+        document.getElementById('cfg-model').value = state.api.model || '';
+        document.getElementById('cfg-api-key').value = state.api.apiKey || '';
+        document.getElementById('cfg-auto-check').checked = !!state.api.autoCheckOnSave;
+        document.getElementById('sync-token').value = state.sync.token || '';
+        document.getElementById('sync-gist-id').value = state.sync.gistId || '';
+        document.getElementById('sync-last-time').textContent = state.sync.lastSyncAt
+          ? `上次同步：${formatRelative(state.sync.lastSyncAt)}`
+          : '尚未同步';
+      }
+
+      function showSyncMsg(text, isErr = false) {
+        const el = document.getElementById('sync-msg');
+        el.classList.remove('hidden');
+        el.style.color = isErr ? 'var(--error)' : 'var(--foreground)';
+        el.textContent = text;
+      }
+
+      function mergeIdeas(localArr, remoteArr) {
+        const map = new Map();
+        for (const it of localArr) map.set(it.id, it);
+        for (const it of remoteArr) {
+          const existing = map.get(it.id);
+          if (!existing || (it.updatedAt || it.createdAt || 0) > (existing.updatedAt || existing.createdAt || 0)) {
+            map.set(it.id, it);
+          }
+        }
+        return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+
+      async function syncPush() {
+        const token = document.getElementById('sync-token').value.trim();
+        let gistId = document.getElementById('sync-gist-id').value.trim();
+        if (!token) return showSyncMsg('请先填入 GitHub Token（仅需 gist 权限）', true);
+        state.sync.token = token; state.sync.gistId = gistId;
+        const payload = JSON.stringify({
+          version: 2,
+          updatedAt: Date.now(),
+          ideas: state.ideas,
+          categories: state.categories,
+          projects: state.projects
+        }, null, 2);
+
+        try {
+          showSyncMsg('正在推送到私密 Gist……');
+          const url = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+          const res = await fetch(url, {
+            method: gistId ? 'PATCH' : 'POST',
+            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              description: '拾光 · 小说灵感箱私人同步数据',
+              public: false,
+              files: { 'novel_spark_sync.json': { content: payload } }
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.sync.gistId = data.id;
+          state.sync.lastSyncAt = Date.now();
+          document.getElementById('sync-gist-id').value = data.id;
+          saveState(); updateStatusIndicators(); renderSettingsFields();
+          showSyncMsg(`✓ 已推送 ${state.ideas.length} 条灵感（Gist ID: ${data.id}，手机端填入相同 ID 即可拉取）`);
+        } catch (e) {
+          showSyncMsg(`推送失败：${e.message}`, true);
+        }
+      }
+
+      async function syncPull() {
+        const token = document.getElementById('sync-token').value.trim();
+        const gistId = document.getElementById('sync-gist-id').value.trim();
+        if (!token || !gistId) return showSyncMsg('请同时填入 GitHub Token 和 Gist ID', true);
+        state.sync.token = token; state.sync.gistId = gistId;
+        try {
+          showSyncMsg('正在从云端拉取并合并……');
+          const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const raw = data.files?.['novel_spark_sync.json']?.content;
+          if (!raw) throw new Error('Gist 中未找到 novel_spark_sync.json');
+          const remote = JSON.parse(raw);
+          const before = state.ideas.length;
+          state.ideas = mergeIdeas(state.ideas, Array.isArray(remote.ideas) ? remote.ideas : []);
+          if (Array.isArray(remote.projects)) state.projects = Array.from(new Set([...state.projects, ...remote.projects]));
+          state.sync.lastSyncAt = Date.now();
+          saveState(); updateStatusIndicators(); render(); renderSettingsFields();
+          showSyncMsg(`✓ 合并完成：本地 ${before} 条 → 现有 ${state.ideas.length} 条`);
+        } catch (e) {
+          showSyncMsg(`拉取失败：${e.message}`, true);
+        }
+      }
+
+      // ================= EDIT MODAL =================
+      function openEditModal(id) {
+        const item = state.ideas.find(i => i.id === id);
+        if (!item) return;
+        state.editingId = id;
+        state.editingOriginalCat = item.category;
+        document.getElementById('edit-content').value = item.content;
+        document.getElementById('edit-category').value = item.category;
+        document.getElementById('edit-status').value = item.status || 'spark';
+        document.getElementById('edit-project').value = item.project || '';
+        document.getElementById('edit-tags').value = (item.tags || []).join(' ');
+        document.getElementById('edit-note').value = item.note || '';
+        document.getElementById('edit-clear-conflict').checked = false;
+        document.getElementById('teach-box').classList.add('hidden');
+        document.getElementById('edit-recheck-result').classList.add('hidden');
+        const banner = document.getElementById('edit-conflict-banner');
+        if (item.conflictNote) {
+          banner.className = 'rounded-xl border conflict-card-high p-3 text-xs space-y-1';
+          banner.innerHTML = `<div class="font-medium">⚠ 当前冲突预警</div><div>${escapeHtml(item.conflictNote)}</div>`;
+        } else {
+          banner.className = 'hidden';
+        }
+        document.getElementById('modal-edit').classList.remove('hidden');
+      }
+
+      function renderRulesModal() {
+        document.getElementById('rules-list').innerHTML = state.categories.map(cat => `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="flex items-center gap-2 font-medium"><span class="cat-dot" style="background:${cat.color}"></span>${escapeHtml(cat.name)}</span>
+              <span class="font-mono text-[var(--muted-foreground)]">${cat.keywords.length} 词</span>
+            </div>
+            <textarea data-rule-cat="${cat.id}" rows="2" class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2.5 py-1.5 text-xs">${escapeHtml(cat.keywords.join('，'))}</textarea>
+          </div>`).join('');
+      }
+
+      function exportMarkdown() {
+        const date = new Date().toISOString().slice(0, 10);
+        let md = `# 小说灵感归档（${date}）\n\n共 ${state.ideas.length} 条。\n\n`;
+        for (const cat of getAllCats()) {
+          const list = state.ideas.filter(i => i.category === cat.id);
+          if (!list.length) continue;
+          md += `## ${cat.name}（${list.length}）\n\n`;
+          for (const it of list) {
+            const meta = [STATUS_LABELS[it.status] || '闪念'];
+            if (it.starred) meta.unshift('★');
+            if (it.project) meta.push(`《${it.project}》`);
+            if (it.tags?.length) meta.push(it.tags.map(t => '#' + t).join(' '));
+            md += `- ${it.content}\n  - _${meta.join(' · ')}_\n`;
+            if (it.conflictNote) md += `  - ⚠ 冲突提醒：${it.conflictNote}\n`;
+            if (it.note) md += `  - 备注：${it.note}\n`;
+          }
+          md += '\n';
+        }
+        downloadFile(`小说灵感箱_${date}.md`, md, 'text/markdown;charset=utf-8');
+        showToast('已导出 Markdown');
+      }
+
+      function render() {
+        updateStatusIndicators();
+        renderSelectOptions();
+        renderSidebar();
+        renderLivePreview();
+        renderIdeas();
+      }
+
+      // ================= EVENT HANDLERS =================
+      async function runQuickAiAnalysis() {
+        const text = document.getElementById('quick-input').value.trim();
+        if (!text) return showToast('先写下一句话灵感吧');
+        const proj = document.getElementById('quick-project').value;
+        const sp = document.getElementById('quick-ai-spinner');
+        const btn = document.getElementById('btn-ai-analyze-quick');
+        if (!hasApiConfigured()) {
+          const localRes = localConflictCheck(text, proj);
+          state.quickAiResult = localRes;
+          renderQuickAiResult(localRes);
+          return;
+        }
+        sp.classList.remove('hidden'); btn.disabled = true;
+        try {
+          const res = await analyzeSingleIdeaAI(text, proj);
+          state.quickAiResult = res;
+          renderQuickAiResult(res);
+        } catch (e) {
+          showToast(e.message);
+          const localRes = localConflictCheck(text, proj);
+          renderQuickAiResult(localRes);
+        } finally {
+          sp.classList.add('hidden'); btn.disabled = false;
+        }
+      }
+
+      async function saveQuickIdea() {
+        const input = document.getElementById('quick-input');
+        const content = input.value.trim();
+        if (!content) { input.focus(); return showToast('先写下灵感内容'); }
+        if (state.api.autoCheckOnSave && hasApiConfigured() && !state.quickAiResult) {
+          await runQuickAiAnalysis();
+          return;
+        }
+        const cls = classifyTextLocal(content);
+        const category = state.quickManualCat || cls.primary;
+        state.ideas.unshift({
+          id: uid(),
+          content,
+          category,
+          locked: !!state.quickManualCat,
+          tags: cls.moodTags,
+          project: document.getElementById('quick-project').value,
+          status: 'spark',
+          starred: state.quickStar,
+          note: '',
+          conflictNote: '',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        input.value = '';
+        state.quickManualCat = null; state.quickStar = false; state.quickAiResult = null;
+        document.getElementById('quick-star').textContent = '☆ 收藏';
+        renderQuickAiResult(null);
+        saveState(); render();
+        showToast(`已归入「${getCategory(category).name}」`);
+      }
+
+      function bindEvents() {
+        const qIn = document.getElementById('quick-input');
+        qIn.addEventListener('input', () => {
+          if (!qIn.value.trim()) { state.quickManualCat = null; renderQuickAiResult(null); }
+          renderLivePreview();
+        });
+        qIn.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); saveQuickIdea(); }
+        });
+
+        document.getElementById('btn-save-idea').addEventListener('click', saveQuickIdea);
+        document.getElementById('btn-ai-analyze-quick').addEventListener('click', runQuickAiAnalysis);
+        document.getElementById('quick-star').addEventListener('click', (e) => {
+          state.quickStar = !state.quickStar;
+          e.currentTarget.textContent = state.quickStar ? '★ 已星标' : '☆ 收藏';
+        });
+        document.getElementById('header-ai-badge').addEventListener('click', () => switchTab('settings'));
+        document.getElementById('header-sync-btn').addEventListener('click', () => switchTab('settings'));
+        document.getElementById('btn-export-md-top').addEventListener('click', exportMarkdown);
+        document.getElementById('mob-quick-btn').addEventListener('click', () => {
+          switchTab('library');
+          setTimeout(() => { qIn.focus(); qIn.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
+        });
+
+        // Global delegated clicks
+        document.addEventListener('click', (e) => {
+          const tabBtn = e.target.closest('[data-tab]');
+          if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+          const pickCat = e.target.closest('[data-pick-cat]');
+          if (pickCat) { state.quickManualCat = pickCat.dataset.pickCat; renderLivePreview(); return; }
+
+          const catBtn = e.target.closest('[data-cat]');
+          if (catBtn) { state.filterCat = catBtn.dataset.cat; render(); return; }
+
+          const projBtn = e.target.closest('[data-proj]');
+          if (projBtn) { state.filterProject = projBtn.dataset.proj; render(); return; }
+
+          const starBtn = e.target.closest('[data-toggle-star]');
+          if (starBtn) {
+            const it = state.ideas.find(i => i.id === starBtn.dataset.toggleStar);
+            if (it) { it.starred = !it.starred; it.updatedAt = Date.now(); saveState(); render(); }
+            return;
+          }
+
+          const copyBtn = e.target.closest('[data-copy-id]');
+          if (copyBtn) {
+            const it = state.ideas.find(i => i.id === copyBtn.dataset.copyId);
+            if (it) copyToClipboard(it.content, '已复制灵感');
+            return;
+          }
+
+          const tagBtn = e.target.closest('[data-filter-tag]');
+          if (tagBtn) { state.filterMood = tagBtn.dataset.filterTag; render(); return; }
+
+          const openTarget = e.target.closest('[data-open-target]');
+          if (openTarget) { openEditModal(openTarget.dataset.openTarget); return; }
+
+          const editTarget = e.target.closest('[data-edit-id]');
+          if (editTarget) { openEditModal(editTarget.dataset.editId); return; }
+
+          const saveExt = e.target.closest('[data-save-ext]');
+          if (saveExt) {
+            const content = saveExt.dataset.saveExt;
+            const cat = saveExt.dataset.extCat || 'plot';
+            const note = saveExt.dataset.extNote || 'AI 延伸建议';
+            const tags = saveExt.dataset.extTags ? saveExt.dataset.extTags.split(',').filter(Boolean) : [];
+            const proj = state.tab === 'advisor' ? document.getElementById('advisor-project').value : document.getElementById('quick-project').value;
+            state.ideas.unshift({
+              id: uid('ext'), content, category: getCategory(cat).id, locked: true,
+              tags, project: proj, status: 'spark', starred: false, note, conflictNote: '',
+              createdAt: Date.now(), updatedAt: Date.now()
+            });
+            saveState(); render();
+            saveExt.textContent = '已存入 ✓'; saveExt.disabled = true;
+            showToast('已采纳并存入灵感箱');
+            return;
+          }
+
+          const histBtn = e.target.closest('[data-open-history]');
+          if (histBtn) {
+            const entry = state.advisorHistory[Number(histBtn.dataset.openHistory)];
+            if (entry) renderAdvisorEntry(entry);
+            return;
+          }
+
+          const closeBtn = e.target.closest('[data-close]');
+          if (closeBtn) { document.getElementById(closeBtn.dataset.close).classList.add('hidden'); return; }
+        });
+
+        ['modal-edit', 'modal-rules'].forEach(id => {
+          document.getElementById(id).addEventListener('click', (e) => {
+            if (e.target.id === id) document.getElementById(id).classList.add('hidden');
+          });
+        });
+
+        // Filters & view
+        document.getElementById('search-input').addEventListener('input', (e) => { state.search = e.target.value; renderIdeas(); });
+        document.getElementById('filter-status').addEventListener('change', (e) => { state.filterStatus = e.target.value; renderIdeas(); });
+        document.getElementById('filter-mood').addEventListener('change', (e) => { state.filterMood = e.target.value; renderIdeas(); });
+        document.getElementById('filter-project-mobile').addEventListener('change', (e) => { state.filterProject = e.target.value; render(); });
+        document.getElementById('sort-select').addEventListener('change', (e) => { state.sort = e.target.value; renderIdeas(); });
+        document.getElementById('view-grid').addEventListener('click', () => { state.view = 'grid'; saveState(); renderIdeas(); });
+        document.getElementById('view-board').addEventListener('click', () => { state.view = 'board'; saveState(); renderIdeas(); });
+
+        document.getElementById('btn-add-project').addEventListener('click', () => {
+          const name = prompt('新作品 / 脑洞坑名称：');
+          const clean = (name || '').trim();
+          if (clean && !state.projects.includes(clean)) {
+            state.projects.push(clean); saveState(); render(); showToast(`已新建「${clean}」`);
+          }
+        });
+
+        // Edit Modal events
+        document.getElementById('edit-category').addEventListener('change', (e) => {
+          document.getElementById('teach-box').classList.toggle('hidden', e.target.value === state.editingOriginalCat || e.target.value === 'inbox');
+        });
+        document.getElementById('btn-teach-add').addEventListener('click', () => {
+          const kw = document.getElementById('teach-keyword').value.trim();
+          const cat = state.categories.find(c => c.id === document.getElementById('edit-category').value);
+          if (kw && cat && !cat.keywords.includes(kw)) { cat.keywords.push(kw); saveState(); showToast(`已加入「${cat.name}」词库`); }
+          document.getElementById('teach-keyword').value = '';
+        });
+        document.getElementById('btn-edit-check-conflict').addEventListener('click', async () => {
+          const text = document.getElementById('edit-content').value.trim();
+          const proj = document.getElementById('edit-project').value;
+          const wrap = document.getElementById('edit-recheck-result');
+          wrap.classList.remove('hidden');
+          wrap.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">正在检索现有设定并比对……</div>`;
+          try {
+            if (!hasApiConfigured()) {
+              const lc = localConflictCheck(text, proj, state.editingId);
+              wrap.innerHTML = lc.conflicts.length
+                ? lc.conflicts.map(c => `<div class="rounded-lg border conflict-card-med p-2.5 text-xs"><div><strong>可能关联：</strong>${escapeHtml(c.targetExcerpt)}</div><div>${escapeHtml(c.reason)}</div></div>`).join('')
+                : `<div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 text-xs text-[var(--muted-foreground)]">离线检索未发现明显冲突（配置 API Key 可深度检测）。</div>`;
+              return;
+            }
+            const res = await analyzeSingleIdeaAI(text, proj, state.editingId);
+            const hasConf = res.data.conflict?.hasConflict && res.data.conflict.items?.length;
+            wrap.innerHTML = hasConf
+              ? `<div class="rounded-lg border conflict-card-high p-2.5 text-xs space-y-1">${res.data.conflict.items.map(c => `<div><strong>⚠ ${escapeHtml(c.reason)}</strong><div class="text-[var(--muted-foreground)]">原设定：${escapeHtml(c.targetExcerpt)}</div>${c.suggestion ? `<div>建议：${escapeHtml(c.suggestion)}</div>` : ''}</div>`).join('')}</div>`
+              : `<div class="rounded-lg border ok-card p-2.5 text-xs">✓ 未发现与现有设定库冲突。</div>`;
+          } catch (e) {
+            wrap.innerHTML = `<div class="text-xs" style="color:var(--error)">${escapeHtml(e.message)}</div>`;
+          }
+        });
+        document.getElementById('btn-edit-save').addEventListener('click', () => {
+          const it = state.ideas.find(i => i.id === state.editingId);
+          if (!it) return;
+          const content = document.getElementById('edit-content').value.trim();
+          if (!content) return showToast('内容不能为空');
+          const newCat = document.getElementById('edit-category').value;
+          if (newCat !== it.category) it.locked = true;
+          it.content = content;
+          it.category = newCat;
+          it.status = document.getElementById('edit-status').value;
+          it.project = document.getElementById('edit-project').value;
+          it.tags = document.getElementById('edit-tags').value.split(/[\s,，#]+/).filter(Boolean).slice(0, 8);
+          it.note = document.getElementById('edit-note').value.trim();
+          if (document.getElementById('edit-clear-conflict').checked) it.conflictNote = '';
+          it.updatedAt = Date.now();
+          saveState(); document.getElementById('modal-edit').classList.add('hidden'); render(); showToast('已保存');
+        });
+        document.getElementById('btn-edit-delete').addEventListener('click', () => {
+          const idx = state.ideas.findIndex(i => i.id === state.editingId);
+          if (idx === -1) return;
+          state.lastDeleted = { item: state.ideas.splice(idx, 1)[0], index: idx };
+          saveState(); document.getElementById('modal-edit').classList.add('hidden'); render(); showToast('已删除', true);
+        });
+        document.getElementById('toast-undo').addEventListener('click', () => {
+          if (!state.lastDeleted) return;
+          state.ideas.splice(Math.min(state.lastDeleted.index, state.ideas.length), 0, state.lastDeleted.item);
+          state.lastDeleted = null; saveState(); render(); document.getElementById('toast').classList.add('hidden');
+        });
+
+        // Digest Chat Log
+        document.getElementById('btn-digest-copy-prompt').addEventListener('click', () => {
+          const text = document.getElementById('digest-input').value.trim();
+          const proj = document.getElementById('digest-project').value;
+          const ctx = formatContextForPrompt(retrieveContext(text, proj, 'core', null, 18));
+          const prompt = `请帮我总结下面这段我和 AI 的聊天记录，提取其中的小说灵感碎片并按（${state.categories.map(c => c.name).join('、')}）分类；同时严格比对我的现有设定库，及时指出任何世界观/背景/人物设定冲突及修改建议。\n\n【聊天记录】\n${text || '（请粘贴）'}\n\n【现有设定库】\n${ctx}`;
+          copyToClipboard(prompt, '已复制整理 Prompt');
+        });
+
+        document.getElementById('btn-digest-run').addEventListener('click', async () => {
+          const chatText = document.getElementById('digest-input').value.trim();
+          if (!chatText) return showToast('请先粘贴聊天记录');
+          const proj = document.getElementById('digest-project').value;
+          const focus = document.getElementById('digest-focus').value.trim();
+          const sp = document.getElementById('digest-spinner');
+          const btn = document.getElementById('btn-digest-run');
+
+          if (!hasApiConfigured()) {
+            // Local fallback parser
+            const lines = chatText.split(/\n+/).map(l => l.replace(/^(user|assistant|我|你|ai)\s*[:：]\s*/i, '').replace(/^[-*•\d+.)、\s]+/, '').trim()).filter(l => l.length >= 8);
+            const items = lines.slice(0, 12).map(line => {
+              const cls = classifyTextLocal(line);
+              const lc = localConflictCheck(line, proj);
+              return {
+                content: line,
+                category: cls.primary,
+                tags: cls.moodTags,
+                conflict: lc.conflicts.length ? {
+                  hasConflict: true, severity: 'low',
+                  targetId: lc.conflicts[0].targetId,
+                  targetExcerpt: lc.conflicts[0].targetExcerpt,
+                  reason: lc.conflicts[0].reason,
+                  suggestion: lc.conflicts[0].suggestion
+                } : { hasConflict: false }
+              };
+            });
+            renderDigestResults({
+              isLocal: true,
+              data: { summary: `离线模式已拆分为 ${items.length} 条片段并做关键词初筛。配置大模型 API 后可自动做深度归纳与语义防吃书审查。`, items }
+            });
+            return;
+          }
+
+          sp.classList.remove('hidden'); btn.disabled = true;
+          try {
+            const res = await digestChatAI(chatText, focus, proj);
+            renderDigestResults(res);
+          } catch (e) {
+            showToast(e.message);
+          } finally {
+            sp.classList.add('hidden'); btn.disabled = false;
+          }
+        });
+
+        // Advisor
+        document.getElementById('advisor-project').addEventListener('change', updateAdvisorContextInfo);
+        document.querySelectorAll('.advisor-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById('advisor-input').value = chip.dataset.advisorChip;
+          });
+        });
+        document.getElementById('btn-advisor-copy-prompt').addEventListener('click', () => {
+          const q = document.getElementById('advisor-input').value.trim();
+          const proj = document.getElementById('advisor-project').value;
+          const scope = document.getElementById('advisor-scope').value;
+          const ctx = formatContextForPrompt(retrieveContext(q, proj, scope, null, 22));
+          copyToClipboard(`你是小说架构顾问。请基于下面的现有设定回答我的问题，给出 3~4 个与现有背景自洽（有冲突请预警）的延伸方向。\n\n【我的问题】${q || '帮我延伸后续方向'}\n\n【现有设定】\n${ctx}`, '已复制上下文 Prompt');
+        });
+        document.getElementById('btn-advisor-run').addEventListener('click', async () => {
+          const q = document.getElementById('advisor-input').value.trim();
+          if (!q) return showToast('请先输入问题或点击上方快捷方向');
+          if (!hasApiConfigured()) {
+            showToast('请先在「设置」中配置大模型 API Key，或点「复制上下文 Prompt」');
+            return;
+          }
+          const proj = document.getElementById('advisor-project').value;
+          const scope = document.getElementById('advisor-scope').value;
+          const sp = document.getElementById('advisor-spinner');
+          const btn = document.getElementById('btn-advisor-run');
+          sp.classList.remove('hidden'); btn.disabled = true;
+          try {
+            const res = await adviseExtensionsAI(q, proj, scope);
+            const entry = {
+              id: uid('adv'),
+              question: q,
+              diagnosis: res.data.diagnosis || '',
+              suggestions: res.data.suggestions || [],
+              usedCount: res.usedCount,
+              createdAt: Date.now()
+            };
+            state.advisorHistory.unshift(entry);
+            state.advisorHistory = state.advisorHistory.slice(0, 12);
+            saveState();
+            renderAdvisorEntry(entry);
+            renderAdvisorHistory();
+          } catch (e) {
+            showToast(e.message);
+          } finally {
+            sp.classList.add('hidden'); btn.disabled = false;
+          }
+        });
+
+        // Settings: Presets & API
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = API_PRESETS[btn.dataset.preset];
+            if (!p) return;
+            state.api.preset = btn.dataset.preset;
+            document.getElementById('cfg-base-url').value = p.baseUrl;
+            document.getElementById('cfg-model').value = p.model;
+            showToast(`已填入 ${p.label} 默认地址与模型`);
+          });
+        });
+        document.getElementById('btn-toggle-key').addEventListener('click', (e) => {
+          const inp = document.getElementById('cfg-api-key');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          e.currentTarget.textContent = show ? '隐藏' : '显示';
+        });
+        document.getElementById('btn-save-api').addEventListener('click', () => {
+          state.api.baseUrl = document.getElementById('cfg-base-url').value.trim();
+          state.api.model = document.getElementById('cfg-model').value.trim();
+          state.api.apiKey = document.getElementById('cfg-api-key').value.trim();
+          state.api.autoCheckOnSave = document.getElementById('cfg-auto-check').checked;
+          saveState(); updateStatusIndicators();
+          showToast('API 设置已保存到本机');
+        });
+        document.getElementById('btn-test-api').addEventListener('click', async () => {
+          state.api.baseUrl = document.getElementById('cfg-base-url').value.trim();
+          state.api.model = document.getElementById('cfg-model').value.trim();
+          state.api.apiKey = document.getElementById('cfg-api-key').value.trim();
+          const msg = document.getElementById('api-test-msg');
+          msg.classList.remove('hidden'); msg.style.color = 'var(--foreground)';
+          msg.textContent = '正在测试连接……';
+          try {
+            const reply = await callLLM('你是一个测试助手。', '请只回复：连接成功', false);
+            saveState(); updateStatusIndicators();
+            msg.style.color = 'var(--success)';
+            msg.textContent = `✓ 连接成功！模型回复：${reply.trim().slice(0, 60)}`;
+          } catch (e) {
+            msg.style.color = 'var(--error)';
+            msg.textContent = `✗ ${e.message}`;
+          }
+        });
+
+        // Settings: Sync
+        document.getElementById('btn-sync-save').addEventListener('click', () => {
+          state.sync.token = document.getElementById('sync-token').value.trim();
+          state.sync.gistId = document.getElementById('sync-gist-id').value.trim();
+          saveState(); updateStatusIndicators(); showSyncMsg('同步配置已保存在本机浏览器');
+        });
+        document.getElementById('btn-sync-push').addEventListener('click', syncPush);
+        document.getElementById('btn-sync-pull').addEventListener('click', syncPull);
+
+        // Settings: Backup & Rules
+        document.getElementById('btn-export-md').addEventListener('click', exportMarkdown);
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const date = new Date().toISOString().slice(0, 10);
+          downloadFile(`小说灵感箱备份_${date}.json`, JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ideas: state.ideas, categories: state.categories, projects: state.projects }, null, 2), 'application/json');
+          showToast('已导出 JSON 备份');
+        });
+        document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('file-import-json').click());
+        document.getElementById('file-import-json').addEventListener('change', (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const d = JSON.parse(String(r.result));
+              if (!Array.isArray(d.ideas)) throw new Error('bad');
+              state.ideas = mergeIdeas(state.ideas, d.ideas);
+              if (Array.isArray(d.projects)) state.projects = Array.from(new Set([...state.projects, ...d.projects]));
+              saveState(); render(); showToast(`已合并恢复，共 ${state.ideas.length} 条`);
+            } catch { showToast('备份格式不正确'); }
+          };
+          r.readAsText(f, 'utf-8'); e.target.value = '';
+        });
+        document.getElementById('btn-rules').addEventListener('click', () => { renderRulesModal(); document.getElementById('modal-rules').classList.remove('hidden'); });
+        document.getElementById('btn-rules-save').addEventListener('click', () => {
+          document.querySelectorAll('[data-rule-cat]').forEach(ta => {
+            const cat = state.categories.find(c => c.id === ta.dataset.ruleCat);
+            if (cat) cat.keywords = Array.from(new Set(ta.value.split(/[\s,，、;；]+/).map(s => s.trim()).filter(Boolean)));
+          });
+          saveState(); renderLivePreview(); document.getElementById('modal-rules').classList.add('hidden'); showToast('规则已保存');
+        });
+        document.getElementById('btn-rules-reset').addEventListener('click', () => {
+          state.categories = clone(DEFAULT_CATEGORIES); saveState(); renderRulesModal(); showToast('已恢复默认词库');
+        });
+        document.getElementById('btn-reclassify-all').addEventListener('click', () => {
+          let changed = 0;
+          state.ideas.forEach(it => {
+            if (it.locked) return;
+            const cls = classifyTextLocal(it.content);
+            if (cls.primary !== it.category) { it.category = cls.primary; it.updatedAt = Date.now(); changed++; }
+          });
+          saveState(); render(); showToast(`已重算，更新 ${changed} 条`);
+        });
+        document.getElementById('btn-reset-demo').addEventListener('click', () => {
+          const ids = new Set(state.ideas.map(i => i.id));
+          DEMO_IDEAS.forEach(d => { if (!ids.has(d.id)) state.ideas.push(clone(d)); });
+          ['时计当铺', '长夜无声'].forEach(p => { if (!state.projects.includes(p)) state.projects.push(p); });
+          saveState(); render(); showToast('已补充示例设定');
+        });
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          if (state.ideas.length && confirm('确定清空全部灵感？建议先导出备份。')) {
+            state.ideas = []; state.lastDeleted = null; saveState(); render(); showToast('已清空');
+          }
+        });
+      }
+
+      loadState();
+      bindEvents();
+      switchTab('library');
+      render();
+    })();
+  </script>
+</body>
+</html>
+
